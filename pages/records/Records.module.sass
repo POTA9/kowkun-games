@@ -1,0 +1,246 @@
+.rec
+  min-height: calc(100vh - 140px)
+  background: linear-gradient(135deg, #e0f7fa 0%, #c5cae9 100%)
+  padding: 3rem 1rem 2rem 1rem
+  margin-top: 100px
+  display: flex
+  flex-wrap: wrap
+  gap: 2rem
+  justify-content: center
+  align-items: flex-start
+
+// Исправляем стили для полностраничной загрузки
+.fullscreenLoading
+  position: fixed
+  top: 0
+  left: 0
+  width: 100vw
+  height: 100vh
+  background: linear-gradient(135deg, #e0f7fa 0%, #c5cae9 100%)
+  display: flex
+  flex-direction: column
+  align-items: center
+  justify-content: center
+  z-index: 1000
+  
+  .loadingSpinner
+    width: 60px
+    height: 60px
+    border: 5px solid rgba(255, 255, 255, 0.3)
+    border-top: 5px solid #0b53a5
+    border-radius: 50%
+    animation: spin 1s linear infinite
+    margin-bottom: 1.5rem
+  
+  p
+    font-size: 1.2rem
+    color: #2c3e50
+    font-weight: 500
+
+// Добавляем общий контейнер для фона
+.pageContainer
+  min-height: 100vh
+  background: linear-gradient(135deg, #e0f7fa 0%, #c5cae9 100%)
+  padding-top: 70px // Компенсируем высоту хедера
+
+.table
+  background: linear-gradient(145deg, #ffffff 0%, #f8f9fa 100%)
+  border-radius: 20px
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1)
+  padding: 2rem
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1)
+  border: 1px solid rgba(255, 255, 255, 0.5)
+  position: relative
+  overflow: hidden
+  opacity: 0
+  animation: fadeInUp 0.6s ease forwards
+  width: 400px
+  max-width: 90vw
+  
+  &::before
+    content: ''
+    position: absolute
+    top: 0
+    left: 0
+    right: 0
+    height: 4px
+    background: linear-gradient(90deg, #0b53a5, #673ab7)
+  
+  &:hover
+    transform: translateY(-8px)
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15)
+    background: linear-gradient(145deg, #ffffff 0%, #f0f4ff 100%)
+
+.tableContent
+  width: 100%
+  border-collapse: collapse
+  border-radius: 12px
+  overflow: hidden
+
+.tableHeader
+  background: linear-gradient(90deg, #0b53a5, #673ab7)
+
+.tableHeaderCell
+  padding: 1rem
+  text-align: center
+  font-weight: 600
+  color: white
+  font-size: 1rem
+  border: none
+
+.tableCell
+  padding: 1rem
+  text-align: center
+  border: none
+  border-bottom: 1px solid rgba(0, 0, 0, 0.05)
+  font-size: 1rem
+  transition: all 0.3s ease
+
+.tableBody
+  .tableRow
+    transition: all 0.3s ease
+    
+    &:hover
+      background-color: rgba(11, 83, 165, 0.05)
+    
+    &:last-child .tableCell
+      border-bottom: none
+
+@keyframes fadeInUp
+  from
+    opacity: 0
+    transform: translateY(30px)
+  to
+    opacity: 1
+    transform: translateY(0)
+
+.tableTitle
+  text-align: center
+  font-size: 1.5rem
+  font-weight: 600
+  margin-bottom: 1.5rem
+  color: #2c3e50
+  padding-bottom: 0.5rem
+  border-bottom: 2px solid rgba(11, 83, 165, 0.1)
+  
+  .crown
+    background: none !important
+    -webkit-background-clip: initial !important
+    -webkit-text-fill-color: initial !important
+    color: #ffd700
+    text-shadow: 0 0 3px rgba(0, 0, 0, 0.3)
+
+// Стили для текущего пользователя
+.currentUser
+  background: linear-gradient(135deg, #b190ff 0%, #8a6eff 100%) !important
+  color: white !important
+  font-weight: 600
+  
+  .tableCell
+    color: white !important
+    border-bottom-color: rgba(255, 255, 255, 0.3) !important
+
+// Стили для позиций
+.positionCell
+  font-weight: 600
+  color: #0b53a5
+
+// Медиа-запросы для мобильных устройств
+@media (max-width: 768px)
+  .pageContainer
+    padding-top: 60px // Компенсируем высоту хедера на планшетах
+  
+  .rec
+    padding: 2.5rem 0.5rem 1.5rem 0.5rem
+    margin-top: 80px
+    min-height: calc(100vh - 120px)
+    gap: 1.5rem
+  
+  .table
+    padding: 1.5rem
+    width: 350px
+    
+    &:hover
+      transform: translateY(-4px)
+  
+  .tableTitle
+    font-size: 1.3rem
+  
+  .tableHeaderCell, .tableCell
+    padding: 0.8rem
+    font-size: 0.9rem
+
+@media (max-width: 480px)
+  .pageContainer
+    padding-top: 50px // Компенсируем высоту хедера на мобильных
+  
+  .rec
+    padding: 2rem 0.5rem 1rem 0.5rem
+    margin-top: 70px
+  
+  .table
+    padding: 1.2rem
+    width: 320px
+    margin: 0 0.5rem
+  
+  .tableTitle
+    font-size: 1.2rem
+  
+  .tableHeaderCell, .tableCell
+    padding: 0.6rem
+    font-size: 0.85rem
+
+@media (max-width: 360px)
+  .pageContainer
+    padding-top: 50px
+  
+  .rec
+    padding: 1.5rem 0.2rem 0.5rem 0.2rem
+    margin-top: 60px
+  
+  .table
+    padding: 1rem
+    margin: 0 0.2rem
+    width: 300px
+  
+  .tableHeaderCell, .tableCell
+    padding: 0.5rem
+
+// Стили для загрузки и пустых состояний
+.loading
+  display: flex
+  flex-direction: column
+  align-items: center
+  justify-content: center
+  min-height: 400px
+  text-align: center
+  width: 100%
+
+.loadingSpinner
+  width: 50px
+  height: 50px
+  border: 4px solid #f3f3f3
+  border-top: 4px solid #0b53a5
+  border-radius: 50%
+  animation: spin 1s linear infinite
+  margin-bottom: 1rem
+
+@keyframes spin
+  0% 
+    transform: rotate(0deg)
+  100% 
+    transform: rotate(360deg)
+
+.noRecords
+  text-align: center
+  padding: 3rem
+  width: 100%
+  
+  h2
+    font-size: 2rem
+    color: #2c3e50
+    margin-bottom: 1rem
+  
+  p
+    font-size: 1.2rem
+    color: #5d6d7e

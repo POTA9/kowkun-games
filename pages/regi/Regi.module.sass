@@ -1,0 +1,102 @@
+.reg
+  display: flex
+  flex-direction: column
+  min-height: 100vh
+  padding: 2rem 1rem
+  justify-content: center
+  align-items: center
+  background: linear-gradient(135deg, #e0f7fa 0%, #c5cae9 100%)
+  // Убрал margin-top т.к. нет хедера
+
+  .regLabel
+    font-size: 2rem  // Добавьте этот класс
+    font-weight: 700
+    color: #2c3e50
+    margin-bottom: 2rem
+    background: linear-gradient(135deg, #0b53a5 0%, #673ab7 100%)
+    -webkit-background-clip: text
+    -webkit-text-fill-color: transparent
+    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1)
+
+  label
+    font-size: 1.2rem
+    font-weight: 700
+    color: #2c3e50
+    margin-bottom: 2rem
+    background: linear-gradient(135deg, #0b53a5 0%, #673ab7 100%)
+    -webkit-background-clip: text
+    -webkit-text-fill-color: transparent
+    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1)
+
+  .form
+    background: linear-gradient(145deg, #ffffff 0%, #f8f9fa 100%)
+    border-radius: 20px
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1)
+    padding: 3rem
+    width: 100%
+    max-width: 400px
+    display: flex
+    flex-direction: column
+    gap: 1.5rem  // Уменьшил gap между полями
+    border: 1px solid rgba(255, 255, 255, 0.5)
+    position: relative
+    overflow: hidden
+    
+    &::before
+      content: ''
+      position: absolute
+      top: 0
+      left: 0
+      right: 0
+      height: 4px
+      background: linear-gradient(90deg, #0b53a5, #673ab7)
+
+    button
+      font-size: 1.1rem
+      padding: 1rem
+      border: none
+      border-radius: 12px
+      cursor: pointer
+      transition: all 0.3s ease
+      font-weight: 600
+      margin-top: 0.5rem
+      
+      &:first-of-type
+        background: linear-gradient(135deg, #0b53a5 0%, #673ab7 100%)
+        color: white
+        
+        &:hover
+          transform: translateY(-2px)
+          box-shadow: 0 6px 20px rgba(11, 83, 165, 0.3)
+      
+      &:last-of-type
+        background: rgba(255, 255, 255, 0.8)
+        color: #2c3e50
+        border: 1px solid rgba(11, 83, 165, 0.2)
+        
+        &:hover
+          transform: translateY(-2px)
+          box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1)
+          background: white
+
+// Медиа-запросы для мобильных устройств
+@media (max-width: 768px)
+  .reg
+    padding: 1rem
+    
+    label
+      font-size: 1.2rem
+    
+    .form
+      padding: 2rem
+      gap: 1.2rem
+
+@media (max-width: 480px)
+  .reg
+    label
+      font-size: 1.2rem
+    
+    .form
+      padding: 1.5rem
+      width: 95%
+      gap: 1rem

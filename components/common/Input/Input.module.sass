@@ -1,0 +1,92 @@
+$main_color: #3EAEA8
+$inputPaddingLeft: 1rem
+$inputPaddingRight: 3.75rem
+
+.field
+	display: flex
+	align-items: center
+	position: relative
+	margin-bottom: 2.5rem  // Большой отступ между инпутами
+
+	> input
+		display: flex
+		width: 100%
+		padding: 1.25rem $inputPaddingRight 1rem $inputPaddingLeft  // Увеличил верхний padding
+		border: 1px solid #9c9c9c
+		border-radius: 0.5rem
+		background-color: #fff
+		font-size: 1rem
+		letter-spacing: .025rem
+		outline: none
+		line-height: 1
+		height: 4rem  // Увеличил высоту инпута
+		box-sizing: border-box
+		&:disabled
+			background-color: #f1f1f1
+		&:focus
+			border-color: $main_color
+		&::placeholder
+			color: transparent
+		&:focus ~ label, &:not(:placeholder-shown) ~ label
+			max-width: calc( 100% - $inputPaddingLeft )
+			font-weight: 500
+			font-size: 1rem
+			transform: translate(0.5rem, -1.5rem)  // Поднял label еще выше
+			color: #000000
+			background-color: white  // Добавил фон чтобы не сливался с текстом
+			padding: 0 0.5rem
+
+	> label
+		position: absolute
+		padding: 0.25rem
+		background-color: transparent
+		cursor: text
+		font-weight: 400
+		font-size: 2rem
+		color: #000000
+		user-select: none
+		border-radius: 0.25rem
+		transition: .1s linear
+		transform: translate(.5rem, 1rem)  // Опустил label еще ниже
+		white-space: nowrap
+		overflow: hidden
+		text-overflow: ellipsis
+		max-width: calc( 100% - $inputPaddingRight - $inputPaddingLeft )
+		line-height: 1
+
+	> svg
+		z-index: 2
+		&.inputIcon
+			position: absolute
+			right: 1rem
+			top: 50%
+			transform: translateY(-50%)
+		&.clearIcon
+			display: none
+			position: absolute
+			cursor: pointer
+			right: 1rem
+			top: 50%
+			transform: translateY(-50%)
+			opacity: .4
+			&:hover
+				opacity: 1
+
+	&:hover
+		> svg
+			&.inputIcon
+				display: none
+			&.clearIcon
+				display: flex
+
+.error
+	position: absolute
+	bottom: -1.75rem  // Переместил ошибку ниже
+	left: .75rem
+	font-size: .875rem
+	color: #d54747
+	z-index: 100
+
+// Для первого инпута убираем верхний отступ
+.field:first-child
+	margin-top: 0.5rem

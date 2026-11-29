@@ -1,0 +1,208 @@
+// Home.module.sass
+.container
+  min-height: calc(100vh - 140px) // Учитываем хедер и футер
+  background: linear-gradient(135deg, #e0f7fa 0%, #c5cae9 100%)
+  padding: 2rem 1rem
+  margin-top: 70px // Отступ для фиксированного хедера
+
+.hero
+  text-align: center
+  margin-bottom: 3rem
+  padding: 1rem
+
+.title
+  font-size: 2.5rem
+  font-weight: 700
+  color: #2c3e50
+  margin-bottom: 1rem
+  background: linear-gradient(135deg, #0b53a5 0%, #673ab7 100%)
+  -webkit-background-clip: text
+  -webkit-text-fill-color: transparent
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1)
+
+.subtitle
+  font-size: 1.2rem
+  color: #5d6d7e
+  max-width: 600px
+  margin: 0 auto
+  line-height: 1.6
+
+.main
+  display: grid
+  grid-template-columns: repeat(auto-fit, minmax(350px, 1fr))
+  gap: 2rem
+  max-width: 1200px
+  margin: 0 auto
+  padding: 0 1rem
+
+.gameCard
+  opacity: 0
+  animation: fadeInUp 0.6s ease forwards
+
+@keyframes fadeInUp
+  from
+    opacity: 0
+    transform: translateY(30px)
+  to
+    opacity: 1
+    transform: translateY(0)
+
+.card
+  background: linear-gradient(145deg, #ffffff 0%, #f8f9fa 100%)
+  border-radius: 20px
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1)
+  padding: 2rem
+  height: 320px // Увеличил высоту для большего текста
+  display: flex
+  flex-direction: column
+  justify-content: space-between
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1)
+  border: 1px solid rgba(255, 255, 255, 0.5)
+  position: relative
+  overflow: hidden
+  
+  &::before
+    content: ''
+    position: absolute
+    top: 0
+    left: 0
+    right: 0
+    height: 4px
+    background: linear-gradient(90deg, #0b53a5, #673ab7)
+  
+  &:hover
+    transform: translateY(-8px)
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15)
+    background: linear-gradient(145deg, #ffffff 0%, #f0f4ff 100%)
+    
+.cardHeader
+  display: flex
+  justify-content: space-between
+  align-items: flex-start
+  margin-bottom: 1.5rem
+
+.name
+  font-size: 1.5rem
+  font-weight: 600
+  flex: 1
+  
+  u
+    cursor: pointer
+    color: #0b53a5
+    transition: all 0.3s ease
+    text-decoration: none
+    background: linear-gradient(135deg, #0b53a5 0%, #673ab7 100%)
+    -webkit-background-clip: text
+    -webkit-text-fill-color: transparent
+
+.gameIcon
+  font-size: 1.8rem
+  opacity: 0.7
+  margin-left: 1rem
+
+.cardContent
+  flex-grow: 1
+  display: flex
+  align-items: flex-start
+  margin-bottom: 1.5rem
+
+.caption
+  font-size: 1.05rem
+  color: #5d6d7e
+  line-height: 1.6
+  text-align: left
+  display: -webkit-box
+  -webkit-line-clamp: 4 // Ограничиваем количество строк
+  -webkit-box-orient: vertical
+  overflow: hidden
+
+.cardFooter
+  margin-top: auto
+
+.record
+  font-size: 1rem
+  font-weight: 600
+  color: #27ae60
+  text-align: center
+  padding: 0.8rem
+  background: rgba(39, 174, 96, 0.1)
+  border-radius: 12px
+  border: 1px solid rgba(39, 174, 96, 0.2)
+
+.noRecord
+  font-size: 1rem
+  color: #95a5a6
+  text-align: center
+  padding: 0.8rem
+  background: rgba(149, 165, 166, 0.1)
+  border-radius: 12px
+  border: 1px solid rgba(149, 165, 166, 0.2)
+
+// Медиа-запросы для мобильных устройств
+@media (max-width: 768px)
+  .container
+    padding: 1rem 0.5rem
+    margin-top: 60px // Меньший отступ для мобильного хедера
+    min-height: calc(100vh - 120px)
+  
+  .hero
+    margin-bottom: 2rem
+    padding: 0.5rem
+  
+  .title
+    font-size: 2rem
+  
+  .subtitle
+    font-size: 1.1rem
+  
+  .main
+    grid-template-columns: 1fr
+    gap: 1.5rem
+    padding: 0 0.5rem
+  
+  .card
+    height: 280px
+    padding: 1.5rem
+    
+    &:hover
+      transform: translateY(-4px)
+  
+  .name
+    font-size: 1.3rem
+
+@media (max-width: 480px)
+  .container
+    padding: 0.5rem
+    margin-top: 50px
+  
+  .title
+    font-size: 1.8rem
+  
+  .subtitle
+    font-size: 1rem
+  
+  .main
+    grid-template-columns: 1fr
+    gap: 1rem
+  
+  .card
+    height: 260px
+    padding: 1.2rem
+    margin: 0 0.5rem
+  
+  .name
+    font-size: 1.2rem
+  
+  .caption
+    font-size: 1rem
+    -webkit-line-clamp: 3 // Меньше строк на мобильных
+
+// Для очень маленьких экранов
+@media (max-width: 360px)
+  .main
+    grid-template-columns: 1fr
+  
+  .card
+    height: 240px
+    padding: 1rem
+    margin: 0 0.2rem

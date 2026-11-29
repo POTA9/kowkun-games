@@ -1,0 +1,128 @@
+// Footer.module.sass
+.footer
+  display: flex
+  align-items: center
+  justify-content: center
+  text-align: center
+  width: 100%
+  min-height: 70px
+  background: linear-gradient(135deg, #1a1b1f 0%, #2c2d32 100%)
+  color: #fff
+  padding: 1rem 2rem
+  position: relative
+  overflow: hidden
+  border-top: 1px solid rgba(255, 255, 255, 0.1)
+  
+  &::before
+    content: ''
+    position: absolute
+    top: 0
+    left: 0
+    right: 0
+    height: 2px
+    background: linear-gradient(90deg, #0b53a5, #673ab7, #0b53a5)
+    background-size: 200% 100%
+    animation: shimmer 3s ease-in-out infinite
+
+@keyframes shimmer
+  0%, 100%
+    background-position: -200% 0
+  50%
+    background-position: 200% 0
+
+.content
+  display: flex
+  flex-direction: column
+  align-items: center
+  gap: 0.5rem
+  z-index: 1
+
+.copyright
+  font-size: 1rem
+  font-weight: 400
+  color: #e0e0e0
+  margin: 0
+
+.year
+  color: #c5cae9
+  font-weight: 500
+
+.divider
+  width: 1px
+  height: 12px
+  background: rgba(255, 255, 255, 0.3)
+  margin: 0 0.5rem
+
+.links
+  display: flex
+  gap: 1.5rem
+  margin-top: 0.5rem
+
+.link
+  color: #c5cae9
+  text-decoration: none
+  font-size: 0.9rem
+  transition: all 0.3s ease
+  position: relative
+  
+  &::after
+    content: ''
+    position: absolute
+    bottom: -2px
+    left: 0
+    width: 0
+    height: 1px
+    background: #0b53a5
+    transition: width 0.3s ease
+  
+  &:hover
+    color: #fff
+    
+    &::after
+      width: 100%
+
+// Медиа-запросы для мобильных устройств
+@media (max-width: 768px)
+  .footer
+    padding: 1rem
+    min-height: 60px
+  
+  .copyright
+    font-size: 0.9rem
+  
+  .links
+    gap: 1rem
+    margin-top: 0.25rem
+  
+  .link
+    font-size: 0.85rem
+
+@media (max-width: 480px)
+  .footer
+    min-height: 50px
+    padding: 0.8rem
+  
+  .content
+    gap: 0.25rem
+  
+  .copyright
+    font-size: 0.85rem
+    text-align: center
+  
+  .links
+    gap: 0.8rem
+    flex-wrap: wrap
+    justify-content: center
+  
+  .link
+    font-size: 0.8rem
+    // Дополнительные стили для минималистичной версии
+.tagline
+  font-size: 0.9rem
+  color: #c5cae9
+  margin: 0
+  opacity: 0.8
+
+@media (max-width: 768px)
+  .tagline
+    font-size: 0.8rem
