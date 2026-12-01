@@ -7,9 +7,34 @@ import { useEffect, useState } from 'react';
 
 export default function Home() {
   const [isClient, setIsClient] = useState(false);
+  const [, setRefreshTick] = useState(0);
 
   useEffect(() => {
     setIsClient(true);
+
+    const refreshRecords = () => {
+      setRefreshTick((prev) => prev + 1);
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        refreshRecords();
+      }
+    };
+
+    window.addEventListener('pageshow', refreshRecords);
+    window.addEventListener('focus', refreshRecords);
+    window.addEventListener('storage', refreshRecords);
+    window.addEventListener('recordsUpdated', refreshRecords);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+
+    return () => {
+      window.removeEventListener('pageshow', refreshRecords);
+      window.removeEventListener('focus', refreshRecords);
+      window.removeEventListener('storage', refreshRecords);
+      window.removeEventListener('recordsUpdated', refreshRecords);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
   }, []);
 
   const getRecord = (name) => {
@@ -39,9 +64,8 @@ export default function Home() {
       <div className={styles.container}>
         <div className={styles.hero}>
           <h1 className={styles.title}>Игровая коллекция</h1>
-         
         </div>
-        
+
         <div className={styles.main}>
           {array.map((game, index) => (
             <div key={game.name} className={styles.gameCard} style={{ animationDelay: `${index * 0.1}s` }}>
@@ -65,9 +89,7 @@ export default function Home() {
                       {getRecord(game.localStorageName)}
                     </div>
                   ) : (
-                    <div >
-                      
-                    </div>
+                    <div></div>
                   )}
                 </div>
               </Link>

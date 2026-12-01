@@ -24,6 +24,7 @@ const FirestoreUpdater = () => {
               localStorage.removeItem(key);
             }
           });
+          window.dispatchEvent(new Event('recordsUpdated'));
         }
       } catch (error) {
         console.error('Ошибка синхронизации с Firestore:', error);
