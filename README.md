@@ -1,38 +1,48 @@
-This is a [Next.js](https://nextjs.org/) project bootstrapped with [`create-next-app`](https://github.com/vercel/next.js/tree/canary/packages/create-next-app).
+# 🎮 Kowkun Games
 
-## Getting Started
+**Kowkun Games** — это уютный веб-портал с коллекцией браузерных мини-игр, головоломок и интерактивных симуляций, объединённых в единое приложение с личным кабинетом, мультиплеером и таблицами рекордов.
 
-First, run the development server:
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-```
+🔗 [**Поиграть в Kowkun Games**](https://pota9.github.io/kowkun-games)
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+---
 
-You can start editing the page by modifying `pages/index.js`. The page auto-updates as you edit the file.
+## 🛠️ О проекте и технологиях
 
-[API routes](https://nextjs.org/docs/api-routes/introduction) can be accessed on [http://localhost:3000/api/hello](http://localhost:3000/api/hello). This endpoint can be edited in `pages/api/hello.js`.
+Изначально каждая игра создавалась как отдельная независимая HTML-страница (чистый **HTML, CSS, JavaScript**), а затем все проекты были аккуратно объединены в единый портал на **Next.js**.
 
-The `pages/api` directory is mapped to `/api/*`. Files in this directory are treated as [API routes](https://nextjs.org/docs/api-routes/introduction) instead of React pages.
+* **Frontend:** HTML5, CSS3, JavaScript, React / Next.js
+* **Архитектура:** интеграция самостоятельных игровых страниц в единое веб-приложение с общим меню, авторизацией и системой рейтинга
 
-This project uses [`next/font`](https://nextjs.org/docs/basic-features/font-optimization) to automatically optimize and load Inter, a custom Google Font.
+---
 
-## Learn More
+## 🕹️ Игровая коллекция (13 режимов)
 
-To learn more about Next.js, take a look at the following resources:
+1. 🌅 **Заставка** — умиротворяющая анимация с интерактивными элементами и двумя режимами релакса.
+2. 🔬 **Жизнь** — клеточный автомат: создавайте собственную вселенную и наблюдайте за её эволюцией.
+3. 🧩 **Пятнашки** — классическая логическая головоломка со сборкой чисел по порядку.
+4. 💣 **Сапёр** — поиск мин на поле с упором на стратегию и внимание к деталям.
+5. 🔢 **2048** — аддиктивная числовая головоломка со сложением плиток до заветной 2048.
+6. 🔤 **Вордли** — увлекательная словесная игра: отгадайте секретное слово из 5 букв за 6 попыток.
+7. 🧭 **Лабиринт** *(👥 Мультиплеер)* — гонка на время через случайно сгенерированные лабиринты: кто быстрее найдёт выход?
+8. ⚫ **Шашки** *(👥 Мультиплеер)* — классическая битва шашек: перехитрите противника и станьте королём.
+9. ♟️ **Шахматы** *(👥 Мультиплеер)* — сражение умов на 64 клетках для проверки вашей стратегии.
+10. 🐍 **Змейка** *(🏆 Рекорды)* — легендарная аркада: управляйте змейкой и ставьте новые рекорды.
+11. 🃏 **Четыре масти** *(🏆 Рекорды)* — уникальная карточная битва с четырьмя разными стилями игры.
+12. 📦 **Тетрис** *(🏆 Рекорды)* — мировой хит: заполняйте линии и не дайте блокам достигнуть верха.
+13. 9️⃣ **Судоку** *(🏆 Рекорды)* — идеальная тренировка для ума: заполните числовую сетку без повторений на время.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+---
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js/) - your feedback and contributions are welcome!
+## ✨ Основной функционал
 
-## Deploy on Vercel
+* **🗂️ Единый каталог игр:** удобная витрина карточек с описанием каждой игры и мгновенным переходом к запуску.
+* **👥 Мультиплеерные режимы:** возможность соревноваться с другими игроками в **Лабиринте**, **Шашках** и **Шахматах**.
+* **🏆 Личные рекорды и таблица лидеров:**
+  * На карточках игр сразу отображается ваш лучший результат.
+  * На отдельной странице **«Рекорды»** собирается топ игроков по соревновательным дисциплинам (**Тетрис**, **Змейка**, **Четыре масти**, **Судоку**) с подсветкой вашей позиции.
+* **👤 Профиль игрока:** удобное меню пользователя в шапке сайта с быстрым доступом к **Заметкам**, **Рекордам** и выходу из аккаунта.
+* **📝 Заметки:** встроенный раздел для личных записей прямо внутри портала.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+---
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/deployment) for more details.

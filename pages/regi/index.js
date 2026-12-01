@@ -1,9 +1,9 @@
 import { useRouter } from 'next/router';
 import { auth, user } from '@/pages/firebase';
-import { createUserWithEmailAndPassword } from "firebase/auth";
+import { createUserWithEmailAndPassword, onAuthStateChanged } from "firebase/auth";
 import Button from '@/components/common/Button';
 import Input from '@/components/common/Input';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { ToastContainer, toast } from 'react-toastify';
 import styles from './Regi.module.sass';
 import { setDoc, doc } from "firebase/firestore";
@@ -13,12 +13,19 @@ export default function Regi() {
   const [formData, setFormData] = useState({});
   const [isToastVisible, setIsToastVisible] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [checkingAuth, setCheckingAuth] = useState(true);
+  const isRegisteringRef = useRef(false);
 
   useEffect(() => {
-    if (localStorage.getItem('login')) {
-      push('/');
-    } 
-  }, []);
+    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
+      if (currentUser && !isRegisteringRef.current) {
+        push('/');
+      } else {
+        setCheckingAuth(false);
+      }
+    });
+    return () => unsubscribe();
+  }, [push]);
 
   const handleInput = (id, name, value) => {
     setFormData(prevData => ({ ...prevData, [id]: value }));
@@ -53,17 +60,19 @@ export default function Regi() {
       return;
     }
 
+    isRegisteringRef.current = true;
+
     try {
       const userCredential = await createUserWithEmailAndPassword(auth, `${formData.login}@example.com`, formData.password);
       const uid = userCredential.user.uid;
-      
+
       // Очищаем localStorage при регистрации
       if (typeof window !== 'undefined') {
-        localStorage.s = ''
-        localStorage.sud = ''
-        localStorage.t = ''
-        localStorage.record = ''
-        
+        localStorage.s = '';
+        localStorage.sud = '';
+        localStorage.t = '';
+        localStorage.record = '';
+
         const userData = {
           uid: uid,
           login: formData.login,
@@ -73,12 +82,13 @@ export default function Regi() {
           record: localStorage.record
         };
         localStorage.login = formData.login;
-        
+
         await setDoc(doc(user, "user", uid), userData);
       }
 
       push('/');
     } catch (error) {
+      isRegisteringRef.current = false;
       let errorMessage = 'Ошибка при регистрации';
       if (error.code === 'auth/email-already-in-use') {
         errorMessage = 'Такой пользователь уже существует';
@@ -101,6 +111,8 @@ export default function Regi() {
   const handleToastClose = () => {
     setIsToastVisible(false);
   };
+
+  if (checkingAuth) return null;
 
   return (
     <div className={styles.reg}>
