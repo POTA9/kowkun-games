@@ -1,2022 +1,1870 @@
-<html>
-     <head>
-	 <meta charset="Utf-8">
-     <link rel="icon" type="image/png" href="/kowkun-games/favicon.png" sizes="32x32" />
-	<title>Шахматы</title>
-    
-	<style>
-	html,
-	body {
-	height: 100%;
-	margin: 0;
-	}
-	body {
-    font-family: Arial, 'Segoe UI', sans-serif;
-	background: black;
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	touch-action: none;
-    
-	}
-	canvas{
-	border: 1px solid white;
-	}
-    .modal {
-            display: none; /* Скрыто по умолчанию */
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/png" href="/kowkun-games/favicon.png" sizes="32x32" />
+    <title>Шахматы</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html, body {
+            height: 100%;
+            margin: 0;
+        }
+
+        body {
+            background: linear-gradient(135deg, #0c0c0c, #1a1a1a);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            touch-action: none;
+            min-height: 100vh;
+            min-height: 100dvh;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            overflow-x: hidden;
+            color: #fff;
+            padding: clamp(10px, 3vw, 20px);
+        }
+
+        .game-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: clamp(12px, 3vw, 20px);
+            width: 100%;
+            max-width: min(95vw, 800px);
+            margin: 0 auto;
+        }
+
+        /* Экран выбора режима игры */
+        .mode-selection {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: clamp(20px, 5vw, 30px);
+            width: 100%;
+            padding: clamp(15px, 4vw, 25px);
+        }
+
+        .mode-title {
+            font-size: clamp(1.8rem, 8vw, 3rem);
+            font-weight: 300;
+            color: white;
+            text-align: center;
+            margin-bottom: clamp(5px, 2vw, 10px);
+            text-shadow: 0 0 20px rgba(255, 255, 255, 0.3);
+            letter-spacing: clamp(1px, 0.5vw, 2px);
+            line-height: 1.2;
+        }
+
+        .mode-options {
+            display: flex;
+            gap: clamp(15px, 4vw, 25px);
+            justify-content: center;
+            flex-wrap: wrap;
+            width: 100%;
+        }
+
+        .mode-option {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: clamp(12px, 3vw, 18px);
+            padding: clamp(20px, 4vw, 30px);
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: clamp(10px, 2vw, 15px);
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            width: min(90vw, 220px);
+            min-height: min(40vw, 190px);
+            color: white;
+            text-align: center;
+            backdrop-filter: blur(10px);
+        }
+
+        .mode-option:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+            border-color: rgba(255, 255, 255, 0.3);
+        }
+
+        .mode-icon {
+            font-size: clamp(2.5rem, 12vw, 4rem);
+            margin-bottom: clamp(3px, 1vw, 5px);
+        }
+
+        .mode-name {
+            font-size: clamp(1rem, 4.5vw, 1.3rem);
+            font-weight: 500;
+        }
+
+        .mode-description {
+            text-align: center;
+            color: rgba(255, 255, 255, 0.7);
+            font-size: clamp(0.8rem, 3.5vw, 0.95rem);
+            line-height: 1.4;
+        }
+
+        /* Экран настройки онлайн игры */
+        .online-setup {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: clamp(15px, 4vw, 25px);
+            width: 100%;
+            max-width: min(95vw, 500px);
+            color: white;
+            padding: clamp(15px, 4vw, 25px);
+        }
+
+        .online-title {
+            font-size: clamp(1.4rem, 6vw, 2rem);
+            font-weight: 300;
+            text-align: center;
+            margin-bottom: clamp(8px, 2vw, 12px);
+        }
+
+        .game-controls {
+            display: flex;
+            flex-direction: column;
+            gap: clamp(12px, 3vw, 18px);
+            margin-bottom: clamp(10px, 3vw, 15px);
+            width: 100%;
+            align-items: center;
+        }
+
+        .btn {
+            padding: clamp(10px, 3vw, 14px) clamp(20px, 4vw, 28px);
+            background: linear-gradient(135deg, #668aff, #00aeff);
+            border: none;
+            border-radius: clamp(6px, 1.5vw, 10px);
+            color: white;
+            cursor: pointer;
+            font-size: clamp(0.9rem, 3.5vw, 1.1rem);
+            transition: all 0.3s ease;
+            font-weight: 600;
+            width: min(90%, 250px);
+            text-align: center;
+        }
+
+        .btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 15px rgba(102, 138, 255, 0.5);
+        }
+
+        .btn:active {
+            transform: scale(0.98);
+        }
+
+        .btn:disabled {
+            background: #666;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .btn.secondary {
+            background: linear-gradient(135deg, #FF66FF, #CC66FF);
+        }
+
+        input {
+            padding: clamp(10px, 3vw, 14px);
+            border-radius: clamp(6px, 1.5vw, 10px);
+            border: 2px solid #333;
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            font-size: clamp(0.9rem, 3.5vw, 1.1rem);
+            width: min(90%, 250px);
+            text-align: center;
+        }
+
+        input::placeholder {
+            color: rgba(255, 255, 255, 0.5);
+        }
+
+        .game-id-display {
+            margin: clamp(8px, 2vw, 12px) 0;
+            font-size: clamp(1rem, 4vw, 1.3rem);
+            background: rgba(255, 255, 255, 0.1);
+            padding: clamp(10px, 3vw, 14px) clamp(15px, 3vw, 20px);
+            border-radius: clamp(6px, 1.5vw, 10px);
+            text-align: center;
+            word-break: break-all;
+            user-select: text;
+        }
+
+        .waiting-message {
+            margin: clamp(8px, 2vw, 12px) 0;
+            font-size: clamp(1rem, 4vw, 1.3rem);
+            color: #00ff88;
+            animation: pulse 2s infinite;
+            text-align: center;
+        }
+
+        .error-message {
+            color: #ff4757;
+            margin: clamp(8px, 2vw, 12px) 0;
+            text-align: center;
+            font-size: clamp(0.9rem, 3.5vw, 1.1rem);
+            min-height: 1.4em;
+        }
+
+        /* Кнопка возврата */
+        .back-btn {
             position: fixed;
-            z-index: 1; /* На переднем плане */
+            top: clamp(10px, 3vw, 20px);
+            left: clamp(10px, 3vw, 20px);
+            background: rgba(255, 255, 255, 0.1);
+            border: none;
+            border-radius: clamp(6px, 1.5vw, 10px);
+            color: white;
+            padding: clamp(8px, 2vw, 12px) clamp(12px, 3vw, 18px);
+            cursor: pointer;
+            font-size: clamp(0.9rem, 3.5vw, 1.1rem);
+            transition: all 0.3s ease;
+            z-index: 1000;
+            backdrop-filter: blur(10px);
+        }
+
+        .back-btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        /* Доска и панель игроков */
+        canvas {
+            border: 2px solid rgba(255, 255, 255, 0.7);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+            cursor: pointer;
+            display: block;
+        }
+
+        .game-info {
+            display: flex;
+            gap: clamp(15px, 4vw, 35px);
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .player-info {
+            display: flex;
+            align-items: center;
+            gap: clamp(8px, 2vw, 12px);
+            padding: clamp(8px, 2vw, 12px) clamp(14px, 3vw, 20px);
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: clamp(8px, 2vw, 10px);
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            transition: all 0.3s ease;
+        }
+
+        .player-color {
+            width: clamp(14px, 3.5vw, 18px);
+            height: clamp(14px, 3.5vw, 18px);
+            border-radius: 50%;
+        }
+
+        .player1-color {
+            background: #CC66FF;
+        }
+
+        .player2-color {
+            background: #FF6600;
+        }
+
+        .current-player {
+            border-color: #00ff88;
+            box-shadow: 0 0 20px rgba(0, 255, 136, 0.4);
+        }
+
+        .status-message {
+            font-size: clamp(0.95rem, 3.5vw, 1.15rem);
+            text-align: center;
+            min-height: 1.5em;
+            font-weight: 500;
+        }
+
+        /* Модальное окно превращения пешки */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1001;
             left: 0;
             top: 0;
-            width: 100vw; /* Полная ширина */
-            height: 100vh; /* Полная высота */
-            overflow: auto; /* Включаем прокрутку, если необходимо */
-            background-color: rgba(0, 0, 0, 0.2); /* Черный фон с прозрачностью */
+            width: 100vw;
+            height: 100vh;
+            overflow: auto;
+            background-color: rgba(0, 0, 0, 0.4);
         }
 
         .modal-content {
-            position: absolute; 
-         
-            background-color: rgba(0, 0, 0, 0.75);
-            top: 50vh; /* Отступ сверху */
-            width: 100vw; /* Ширина */
+            position: absolute;
+            background-color: rgba(0, 0, 0, 0.85);
+            top: 50vh;
+            width: 100vw;
             transform: translate(0%, -50%);
-            text-align: center; /* По центру текст */
+            text-align: center;
+            padding: 10px 0;
         }
-            button {
-        background-color: transparent;
-        border: none;
-        color: #fff;
-        cursor: pointer;
-    }
 
-        /* Нажатие на кнопку */
-        button:hover {
-            background-color: rgba(0, 0, 0, 0.9);
+        .modal-content button {
+            background-color: transparent;
+            border: none;
+            color: #fff;
+            cursor: pointer;
+            border-radius: 8px;
         }
+
+        .modal-content button:hover {
+            background-color: rgba(255, 255, 255, 0.12);
+        }
+
         .rotated {
-    transform: rotate(180deg);
-}
-
-	</style>
-      </head>
-
-<body>
-<canvas  id='game'></canvas>
-<div id="myModal" class="modal">
-    <div class="modal-content">
-        <button id="btnQ" onclick="promotePawn('Q')">♛</button>
-        <button id="btnR" onclick="promotePawn('R')">♖</button>
-        <button id="btnB" onclick="promotePawn('B')">♗</button>
-        <button id="btnN" onclick="promotePawn('N')">♞</button>
-    </div>
-</div>
-<script>
-var canvas = document.getElementById('game');
-var context = canvas.getContext('2d');
-
-
-var grid;
-
-
-
-if (document.documentElement.clientWidth > document.documentElement.clientHeight){
-
-grid = Math.floor((document.documentElement.clientHeight - 16) / 8);
-
-}else {
-grid = Math.floor((document.documentElement.clientWidth - 16 ) / 8);
-
-}
-function updateButtonSizes() {
-         
-
-            // Изменяем размеры кнопок
-            var buttons = document.querySelectorAll('.modal-content button');
-            buttons.forEach(function(button) {
-                button.style.width = grid + 'px';
-                button.style.height = grid + 'px';
-                button.style.margin = grid/5 + 'px';
-                button.style.fontSize = grid*3/4 + 'px';
-                if (r === 1) {
-                button.style.color = '#FF6600' 
-                } else {
-                    button.style.color = '#CC66FF' 
-                }
-                if ('ontouchstart' in window || navigator.maxTouchPoints > 0 || navigator.msMaxTouchPoints > 0) {
-                if (r === 1) {
-                buttons.forEach(button => {
-                    button.classList.add('rotated');
-                });
-            } else {
-                buttons.forEach(button => {
-                    button.classList.remove('rotated');
-                });
-            }
-        } else {
-            buttons.forEach(button => {
-                    button.classList.remove('rotated');
-                });
+            transform: rotate(180deg);
         }
 
+        .hidden {
+            display: none !important;
+        }
 
+        @keyframes pulse {
+            0% { opacity: 0.6; }
+            50% { opacity: 1; }
+            100% { opacity: 0.6; }
+        }
+
+        @keyframes winnerGlow {
+            0% {
+                transform: scale(1);
+                box-shadow: 0 0 20px rgba(255, 255, 255, 0.45);
+            }
+            100% {
+                transform: scale(1.08);
+                box-shadow: 0 0 45px rgba(255, 255, 255, 0.85);
+            }
+        }
+    </style>
+</head>
+<body>
+    <button class="back-btn hidden" id="backBtn">← Назад</button>
+
+    <div class="game-container">
+        <!-- Экран выбора режима игры -->
+        <div class="mode-selection" id="modeSelection">
+            <h2 class="mode-title">Шахматы</h2>
+            <div class="mode-options">
+                <div class="mode-option" id="localMode">
+                    <div class="mode-icon">👥</div>
+                    <div class="mode-name">На одном устройстве</div>
+                    <div class="mode-description">Играйте вдвоем на одном устройстве</div>
+                </div>
+                <div class="mode-option" id="onlineMode">
+                    <div class="mode-icon">🌐</div>
+                    <div class="mode-name">Онлайн игра</div>
+                    <div class="mode-description">Играйте с другом через интернет</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Экран настройки онлайн игры -->
+        <div class="online-setup hidden" id="onlineSetup">
+            <h2 class="online-title">Онлайн игра</h2>
+            <div class="game-controls">
+                <button class="btn" id="createGame">Создать игру</button>
+                <button class="btn secondary" id="joinGame">Присоединиться</button>
+                <input type="text" id="gameIdInput" placeholder="ID игры">
+            </div>
+
+            <div id="gameIdDisplay" class="game-id-display" style="display: none;"></div>
+            <div id="waitingMessage" class="waiting-message" style="display: none;">Ожидание второго игрока...</div>
+            <div id="errorMessage" class="error-message"></div>
+        </div>
+
+        <!-- Игровое поле и панель статуса -->
+        <canvas id="game" class="hidden"></canvas>
+
+        <div class="game-info hidden" id="gameInfo">
+            <div class="player-info" id="player1-info">
+                <div class="player-color player1-color"></div>
+                <span>Белые</span>
+            </div>
+            <div class="player-info" id="player2-info">
+                <div class="player-color player2-color"></div>
+                <span>Черные</span>
+            </div>
+        </div>
+
+        <div id="statusMessage" class="status-message hidden"></div>
+    </div>
+
+    <div id="myModal" class="modal">
+        <div class="modal-content">
+            <button id="btnQ">♛</button>
+            <button id="btnR">♖</button>
+            <button id="btnB">♗</button>
+            <button id="btnN">♞</button>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-app.js";
+        import { getDatabase, ref, set, onValue, update, get, remove } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-database.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyD90NTsd6knRycxFbpvyNWBPpD7XD5Ih70",
+            authDomain: "gaim-42aa5.firebaseapp.com",
+            databaseURL: "https://gaim-42aa5-default-rtdb.firebaseio.com",
+            projectId: "gaim-42aa5",
+            storageBucket: "gaim-42aa5.appspot.com",
+            messagingSenderId: "1036683439508",
+            appId: "1:1036683439508:web:b329b1257c9c89b3cef381",
+            measurementId: "G-5EE0W6HVJP"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const database = getDatabase(app);
+
+        // DOM элементы
+        const canvas = document.getElementById('game');
+        const context = canvas.getContext('2d');
+        const modeSelection = document.getElementById('modeSelection');
+        const onlineSetup = document.getElementById('onlineSetup');
+        const gameInfo = document.getElementById('gameInfo');
+        const statusMessage = document.getElementById('statusMessage');
+        const backBtn = document.getElementById('backBtn');
+        const localModeBtn = document.getElementById('localMode');
+        const onlineModeBtn = document.getElementById('onlineMode');
+        const createGameBtn = document.getElementById('createGame');
+        const joinGameBtn = document.getElementById('joinGame');
+        const gameIdInput = document.getElementById('gameIdInput');
+        const gameIdDisplay = document.getElementById('gameIdDisplay');
+        const waitingMessage = document.getElementById('waitingMessage');
+        const errorMessage = document.getElementById('errorMessage');
+        const player1Info = document.getElementById('player1-info');
+        const player2Info = document.getElementById('player2-info');
+
+        // Безопасное получение имени игрока
+        function getPlayerName() {
+            try {
+                return localStorage.getItem('login') || 'Анонимный игрок';
+            } catch (e) {
+                return 'Анонимный игрок';
+            }
+        }
+
+        let playerName = getPlayerName();
+
+        // Состояние онлайна
+        let gameMode = null; // 'local' или 'online'
+        let gameId = null;
+        let playerNumber = null; // 1 = Белые (r = 0), 2 = Черные (r = 1)
+        let gameRef = null;
+        let unsubscribeGame = null;
+        let isMakingMove = false;
+        let player1Name = 'Белые';
+        let player2Name = 'Черные';
+
+        // Состояние шахматной игры
+        let grid = 60;
+        let a = [];
+        let r = 0; // 0 = белые (фиолетовые), 1 = черные (оранжевые)
+        let gameOver = false;
+        let cho = false;
+        let px = 0;
+        let py = 0;
+        let korx = 7, kory = 4;
+        let korbx = 0, korby = 4;
+        let poz = 0;
+        let pozx = -1, pozy = -1;
+        let x = 10, y = 10;
+        let rAF = null;
+
+        function computeGrid() {
+            const maxW = document.documentElement.clientWidth - 24;
+            const maxH = document.documentElement.clientHeight - 130;
+            const size = Math.max(240, Math.min(maxW, maxH));
+            grid = Math.floor(size / 8);
+            canvas.width = 8 * grid;
+            canvas.height = 8 * grid;
+            context.textAlign = 'center';
+        }
+
+        function isBoardFlipped() {
+            return gameMode === 'online' && playerNumber === 2;
+        }
+
+        function isTouchDevice() {
+            return 'ontouchstart' in window || navigator.maxTouchPoints > 0 || navigator.msMaxTouchPoints > 0;
+        }
+
+        function createInitialBoard() {
+            const board = [];
+            for (let row = 0; row < 8; row++) {
+                if (row === 0) {
+                    board.push([2.5, 3, 4, 5, 5.5, 4, 3, 2.5]);
+                } else if (row === 1) {
+                    board.push(Array(8).fill(1));
+                } else if (row === 6) {
+                    board.push(Array(8).fill(7));
+                } else if (row === 7) {
+                    board.push([8.5, 9, 10, 11, 12.5, 10, 9, 8.5]);
+                } else {
+                    board.push(Array(8).fill(0));
+                }
+            }
+            return board;
+        }
+
+        function normalizeChessBoard(fbBoard) {
+            const normalized = [];
+            for (let row = 0; row < 8; row++) {
+                normalized[row] = [];
+                for (let col = 0; col < 8; col++) {
+                    const val = fbBoard && fbBoard[row] ? fbBoard[row][col] : 0;
+                    normalized[row][col] = typeof val === 'number' ? val : Number(val) || 0;
+                }
+            }
+            return normalized;
+        }
+
+        function getPieceVisual(val) {
+            switch (val) {
+                case 1: return { symbol: '\u265F', color: '#FF6600', isBlack: true };
+                case 2:
+                case 2.5: return { symbol: '\u265C', color: '#FF6600', isBlack: true };
+                case 3: return { symbol: '\u265E', color: '#FF6600', isBlack: true };
+                case 4: return { symbol: '\u265D', color: '#FF6600', isBlack: true };
+                case 5: return { symbol: '\u265B', color: '#FF6600', isBlack: true };
+                case 5.5:
+                case 6: return { symbol: '\u265A', color: '#FF6600', isBlack: true };
+                case 7: return { symbol: '\u2659', color: '#CC66FF', isBlack: false };
+                case 8:
+                case 8.5: return { symbol: '\u2656', color: '#CC66FF', isBlack: false };
+                case 9: return { symbol: '\u2658', color: '#CC66FF', isBlack: false };
+                case 10: return { symbol: '\u2657', color: '#CC66FF', isBlack: false };
+                case 11: return { symbol: '\u2655', color: '#CC66FF', isBlack: false };
+                case 12:
+                case 12.5: return { symbol: '\u2654', color: '#CC66FF', isBlack: false };
+                default: return null;
+            }
+        }
+
+        function redrawBoard() {
+            context.clearRect(0, 0, canvas.width, canvas.height);
+            context.textAlign = 'center';
+            const flipped = isBoardFlipped();
+            const touchLocal = gameMode === 'local' && isTouchDevice();
+
+            for (let row = 0; row < 8; row++) {
+                for (let col = 0; col < 8; col++) {
+                    const visRow = flipped ? 7 - row : row;
+                    const visCol = flipped ? 7 - col : col;
+
+                    const isLight = (row + col) % 2 === 0;
+                    context.fillStyle = isLight ? '#fff' : '#000';
+                    context.fillRect(visCol * grid, visRow * grid, grid, grid);
+
+                    const val = a[row][col];
+                    const info = getPieceVisual(val);
+                    if (info) {
+                        context.fillStyle = info.color;
+                        context.font = grid + 'px Courier New';
+                        const shouldFlipPiece = touchLocal && info.isBlack;
+                        if (shouldFlipPiece) {
+                            context.save();
+                            context.translate(visCol * grid + grid / 2, visRow * grid);
+                            context.scale(1, -1);
+                            context.fillText(info.symbol, 0, 0);
+                            context.restore();
+                        } else {
+                            context.fillText(info.symbol, visCol * grid + grid / 2, grid + visRow * grid);
+                        }
+                    }
+                }
+            }
+
+            // Подсветка выбранной фигуры и возможных ходов
+            if (poz > 0 && pozx >= 0 && pozy >= 0 && a[pozx][pozy] === poz) {
+                const visRow = flipped ? 7 - pozx : pozx;
+                const visCol = flipped ? 7 - pozy : pozy;
+                context.fillStyle = '#20B2AA';
+                if (touchLocal && poz < 7) {
+                    context.fillRect(visCol * grid, visRow * grid + grid * 7 / 8, grid, grid / 8);
+                } else {
+                    context.fillRect(visCol * grid, visRow * grid, grid, grid / 8);
+                }
+
+                const moves = getPossibleMoves(pozx, pozy);
+                for (const m of moves) {
+                    const mVisRow = flipped ? 7 - m.row : m.row;
+                    const mVisCol = flipped ? 7 - m.col : m.col;
+                    const cx = mVisCol * grid + grid / 2;
+                    const cy = mVisRow * grid + grid / 2;
+
+                    if (m.capture) {
+                        context.save();
+                        context.strokeStyle = 'rgba(0, 255, 136, 0.9)';
+                        context.lineWidth = Math.max(2, grid * 0.08);
+                        context.shadowColor = '#00ff88';
+                        context.shadowBlur = 10;
+                        context.beginPath();
+                        context.arc(cx, cy, grid * 0.42, 0, Math.PI * 2);
+                        context.stroke();
+                        context.restore();
+                    } else {
+                        context.save();
+                        context.fillStyle = 'rgba(0, 255, 136, 0.85)';
+                        context.shadowColor = '#00ff88';
+                        context.shadowBlur = 12;
+                        context.beginPath();
+                        context.arc(cx, cy, Math.max(4, grid * 0.14), 0, Math.PI * 2);
+                        context.fill();
+                        context.restore();
+                    }
+                }
+            }
+
+            // Подсветка шаха
+            shag();
+            showScore();
+        }
+
+        function getPossibleMoves(fromX, fromY) {
+            const piece = a[fromX][fromY];
+            if (!piece) return [];
+
+            const isWhite = piece >= 7 && piece <= 12.5;
+            const currentPlayer = isWhite ? 0 : 1;
+            if (currentPlayer !== r) return [];
+
+            const kingX = isWhite ? korx : korbx;
+            const kingY = isWhite ? kory : korby;
+            const moves = [];
+
+            for (let toX = 0; toX < 8; toX++) {
+                for (let toY = 0; toY < 8; toY++) {
+                    if (toX === fromX && toY === fromY) continue;
+                    if (canMoveWithoutCheck(fromX, fromY, toX, toY, a, currentPlayer, kingX, kingY)) {
+                        const target = a[toX][toY];
+                        const isEnemy = isWhite
+                            ? (target >= 1 && target <= 6)
+                            : (target >= 7 && target <= 12.5);
+                        moves.push({ row: toX, col: toY, capture: isEnemy });
+                    }
+                }
+            }
+
+            // Взятие на проходе
+            if (piece === 7 && fromX - 1 >= 0) {
+                for (const dc of [-1, 1]) {
+                    const toY = fromY + dc;
+                    const toX = fromX - 1;
+                    if (toY >= 0 && toY < 8 && a[toX][toY] === 0.2) {
+                        const prevTarget = a[toX][toY];
+                        const prevCaptured = a[toX + 1][toY];
+                        a[fromX][fromY] = 0;
+                        a[toX][toY] = 7;
+                        a[toX + 1][toY] = 0;
+                        const ok = !isKingInCheck(korx, kory, a);
+                        a[fromX][fromY] = 7;
+                        a[toX][toY] = prevTarget;
+                        a[toX + 1][toY] = prevCaptured;
+                        if (ok) moves.push({ row: toX, col: toY, capture: true });
+                    }
+                }
+            } else if (piece === 1 && fromX + 1 < 8) {
+                for (const dc of [-1, 1]) {
+                    const toY = fromY + dc;
+                    const toX = fromX + 1;
+                    if (toY >= 0 && toY < 8 && a[toX][toY] === 13.1) {
+                        const prevTarget = a[toX][toY];
+                        const prevCaptured = a[toX - 1][toY];
+                        a[fromX][fromY] = 0;
+                        a[toX][toY] = 1;
+                        a[toX - 1][toY] = 0;
+                        const ok = !isKingInCheck(korbx, korby, a);
+                        a[fromX][fromY] = 1;
+                        a[toX][toY] = prevTarget;
+                        a[toX - 1][toY] = prevCaptured;
+                        if (ok) moves.push({ row: toX, col: toY, capture: true });
+                    }
+                }
+            }
+
+            // Рокировка
+            if (piece === 5.5 && r === 1) {
+                if (a[0][0] === 2.5 && a[0][1] === 0 && a[0][2] === 0 && a[0][3] === 0 &&
+                    !isKingInCheck(0, 3, a) && !isKingInCheck(0, 4, a) && !isKingInCheck(0, 2, a)) {
+                    moves.push({ row: 0, col: 2, capture: false });
+                }
+                if (a[0][7] === 2.5 && a[0][5] === 0 && a[0][6] === 0 &&
+                    !isKingInCheck(0, 6, a) && !isKingInCheck(0, 4, a) && !isKingInCheck(0, 5, a)) {
+                    moves.push({ row: 0, col: 6, capture: false });
+                }
+            } else if (piece === 12.5 && r === 0) {
+                if (a[7][0] === 8.5 && a[7][1] === 0 && a[7][2] === 0 && a[7][3] === 0 &&
+                    !isKingInCheck(7, 3, a) && !isKingInCheck(7, 4, a) && !isKingInCheck(7, 2, a)) {
+                    moves.push({ row: 7, col: 2, capture: false });
+                }
+                if (a[7][7] === 8.5 && a[7][5] === 0 && a[7][6] === 0 &&
+                    !isKingInCheck(7, 6, a) && !isKingInCheck(7, 4, a) && !isKingInCheck(7, 5, a)) {
+                    moves.push({ row: 7, col: 6, capture: false });
+                }
+            }
+
+            return moves;
+        }
+
+        function showScore() {
+            context.fillStyle = (r === 1) ? '#FF6600' : '#CC66FF';
+            context.font = (grid / 4) + 'px Courier New';
+            context.fillText('☻', grid / 12, grid * 8 - 1);
+        }
+
+        function shag() {
+            const flipped = isBoardFlipped();
+            const touchLocal = gameMode === 'local' && isTouchDevice();
+
+            if (r === 1 && isKingInCheck(korbx, korby, a)) {
+                const visRow = flipped ? 7 - korbx : korbx;
+                const visCol = flipped ? 7 - korby : korby;
+                context.fillStyle = '#DC143c';
+                if (touchLocal) {
+                    context.fillRect(visCol * grid, visRow * grid + grid * 7 / 8, grid, grid / 8);
+                } else {
+                    context.fillRect(visCol * grid, visRow * grid, grid, grid / 8);
+                }
+            }
+            if (r === 0 && isKingInCheck(korx, kory, a)) {
+                const visRow = flipped ? 7 - korx : korx;
+                const visCol = flipped ? 7 - kory : kory;
+                context.fillStyle = '#DC143c';
+                context.fillRect(visCol * grid, visRow * grid, grid, grid / 8);
+            }
+        }
+
+        // Проверка правил шахмат
+        function isPathClear(fromX, fromY, toX, toY, board) {
+            if (fromX === toX) {
+                const step = (toY > fromY) ? 1 : -1;
+                for (let col = fromY + step; col !== toY; col += step) {
+                    if (board[fromX][col] !== 0) return false;
+                }
+            } else if (fromY === toY) {
+                const step = (toX > fromX) ? 1 : -1;
+                for (let row = fromX + step; row !== toX; row += step) {
+                    if (board[row][fromY] !== 0) return false;
+                }
+            } else if (Math.abs(fromX - toX) === Math.abs(fromY - toY)) {
+                const xStep = (toX > fromX) ? 1 : -1;
+                const yStep = (toY > fromY) ? 1 : -1;
+                let cx = fromX + xStep;
+                let cy = fromY + yStep;
+                while (cx !== toX && cy !== toY) {
+                    if (board[cx][cy] !== 0) return false;
+                    cx += xStep;
+                    cy += yStep;
+                }
+            } else {
+                return false;
+            }
+            return true;
+        }
+
+        function canAttack(fromX, fromY, toX, toY, board) {
+            const piece = board[fromX][fromY];
+            const targetPiece = board[toX][toY];
+
+            switch (piece) {
+                case 1: // Черная пешка
+                    if (fromX + 1 === toX && Math.abs(fromY - toY) === 1) {
+                        return targetPiece !== 0 && targetPiece >= 7 && targetPiece <= 12.5;
+                    }
+                    if (fromY === toY) {
+                        if (fromX + 1 === toX) return targetPiece === 0;
+                        if (fromX === 1 && fromX + 2 === toX) {
+                            return targetPiece === 0 && board[fromX + 1][fromY] === 0;
+                        }
+                    }
+                    break;
+                case 7: // Белая пешка
+                    if (fromX - 1 === toX && Math.abs(fromY - toY) === 1) {
+                        return targetPiece !== 0 && targetPiece >= 1 && targetPiece <= 6;
+                    }
+                    if (fromY === toY) {
+                        if (fromX - 1 === toX) return targetPiece === 0;
+                        if (fromX === 6 && fromX - 2 === toX) {
+                            return targetPiece === 0 && board[fromX - 1][fromY] === 0;
+                        }
+                    }
+                    break;
+                case 2: case 2.5: case 8: case 8.5:
+                    if (fromX === toX || fromY === toY) {
+                        return isPathClear(fromX, fromY, toX, toY, board);
+                    }
+                    break;
+                case 3: case 9:
+                    return (Math.abs(fromX - toX) === 2 && Math.abs(fromY - toY) === 1) ||
+                           (Math.abs(fromX - toX) === 1 && Math.abs(fromY - toY) === 2);
+                case 4: case 10:
+                    if (Math.abs(fromX - toX) === Math.abs(fromY - toY)) {
+                        return isPathClear(fromX, fromY, toX, toY, board);
+                    }
+                    break;
+                case 5: case 11:
+                    if (fromX === toX || fromY === toY || Math.abs(fromX - toX) === Math.abs(fromY - toY)) {
+                        return isPathClear(fromX, fromY, toX, toY, board);
+                    }
+                    break;
+                case 6: case 5.5: case 12: case 12.5:
+                    return Math.abs(fromX - toX) <= 1 && Math.abs(fromY - toY) <= 1;
+            }
+            return false;
+        }
+
+        function isKingInCheck(kingX, kingY, board) {
+            const enemyPieces = (r === 0)
+                ? [1, 2, 3, 4, 5, 6, 5.5, 2.5]
+                : [7, 8, 9, 10, 11, 12, 12.5, 8.5];
+
+            for (const piece of enemyPieces) {
+                for (let row = 0; row < 8; row++) {
+                    for (let col = 0; col < 8; col++) {
+                        if (board[row][col] === piece) {
+                            if (canAttack(row, col, kingX, kingY, board)) {
+                                return true;
+                            }
+                        }
+                    }
+                }
+            }
+            return false;
+        }
+
+        function canMoveWithoutCheck(fromX, fromY, toX, toY, board, currentPlayer, kingX, kingY) {
+            const piece = board[fromX][fromY];
+            if (piece === 0) return false;
+            if (currentPlayer === 0 && !(piece >= 7 && piece <= 12.5)) return false;
+            if (currentPlayer === 1 && !(piece >= 1 && piece <= 6)) return false;
+            if (!canAttack(fromX, fromY, toX, toY, board)) return false;
+
+            const targetPiece = board[toX][toY];
+            if (targetPiece !== 0) {
+                if (currentPlayer === 0 && targetPiece >= 7 && targetPiece <= 12.5) return false;
+                if (currentPlayer === 1 && targetPiece >= 1 && targetPiece <= 6) return false;
+            }
+
+            if (piece === 2 || piece === 2.5 || piece === 8 || piece === 8.5 ||
+                piece === 4 || piece === 10 || piece === 5 || piece === 11) {
+                if (!isPathClear(fromX, fromY, toX, toY, board)) return false;
+            }
+
+            const tempBoard = board.map(row => [...row]);
+            tempBoard[toX][toY] = tempBoard[fromX][fromY];
+            tempBoard[fromX][fromY] = 0;
+
+            let newKingX = kingX;
+            let newKingY = kingY;
+            if (piece === 6 || piece === 5.5 || piece === 12 || piece === 12.5) {
+                newKingX = toX;
+                newKingY = toY;
+            }
+
+            return !isKingInCheck(newKingX, newKingY, tempBoard);
+        }
+
+        function isCheckmate(kingX, kingY, board, currentPlayer) {
+            if (!isKingInCheck(kingX, kingY, board)) return false;
+            for (let fromX = 0; fromX < 8; fromX++) {
+                for (let fromY = 0; fromY < 8; fromY++) {
+                    const piece = board[fromX][fromY];
+                    if ((currentPlayer === 0 && piece >= 7 && piece <= 12.5) ||
+                        (currentPlayer === 1 && piece >= 1 && piece <= 6)) {
+                        for (let toX = 0; toX < 8; toX++) {
+                            for (let toY = 0; toY < 8; toY++) {
+                                if (canMoveWithoutCheck(fromX, fromY, toX, toY, board, currentPlayer, kingX, kingY)) {
+                                    return false;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            return true;
+        }
+
+        function isStalemate(kingX, kingY, board, currentPlayer) {
+            if (isKingInCheck(kingX, kingY, board)) return false;
+            for (let fromX = 0; fromX < 8; fromX++) {
+                for (let fromY = 0; fromY < 8; fromY++) {
+                    const piece = board[fromX][fromY];
+                    if ((currentPlayer === 0 && piece >= 7 && piece <= 12.5) ||
+                        (currentPlayer === 1 && piece >= 1 && piece <= 6)) {
+                        for (let toX = 0; toX < 8; toX++) {
+                            for (let toY = 0; toY < 8; toY++) {
+                                if (canMoveWithoutCheck(fromX, fromY, toX, toY, board, currentPlayer, kingX, kingY)) {
+                                    return false;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            return true;
+        }
+
+        function clearEnPassantMarkers() {
+            for (let row = 0; row < 8; row++) {
+                for (let col = 0; col < 8; col++) {
+                    if ((a[row][col] > 0 && a[row][col] < 1) || a[row][col] > 13) {
+                        a[row][col] = 0;
+                    }
+                }
+            }
+        }
+
+        function mat() {
+            let endMessage = null;
+            if (r === 0) {
+                if (isKingInCheck(korx, kory, a)) {
+                    if (isCheckmate(korx, kory, a, 0)) {
+                        endMessage = "Мат! Оранжевые выиграли!";
+                    }
+                } else if (isStalemate(korx, kory, a, 0)) {
+                    endMessage = "Пат! Ничья!";
+                }
+            } else if (r === 1) {
+                if (isKingInCheck(korbx, korby, a)) {
+                    if (isCheckmate(korbx, korby, a, 1)) {
+                        endMessage = "Мат! Фиолетовые выиграли!";
+                    }
+                } else if (isStalemate(korbx, korby, a, 1)) {
+                    endMessage = "Пат! Ничья!";
+                }
+            }
+
+            if (endMessage) {
+                gameOver = true;
+                showGameOver(endMessage);
+                return endMessage;
+            }
+            return null;
+        }
+
+        function showGameOver(message) {
+            const existingModal = document.getElementById('gameOverModal');
+            if (existingModal) existingModal.remove();
+
+            const gameOverModal = document.createElement('div');
+            gameOverModal.id = 'gameOverModal';
+            gameOverModal.style.cssText = `
+                position: fixed;
+                top: 0;
+                left: 0;
+                width: 100vw;
+                height: 100vh;
+                background-color: rgba(0, 0, 0, 0.85);
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                gap: 28px;
+                z-index: 1002;
+                font-family: inherit;
+                padding: 20px;
+            `;
+
+            const isStalemateEnd = message.includes('Пат');
+            const isWhiteWinner = message.includes('Фиолетовые');
+
+            const visualBox = document.createElement('div');
+            visualBox.style.cssText = `
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                gap: 24px;
+                margin-top: 12px;
+            `;
+
+            function createKingBadge(colorType) {
+                const badge = document.createElement('div');
+                badge.style.cssText = `
+                    width: 116px;
+                    height: 116px;
+                    border-radius: 50%;
+                    position: relative;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    animation: winnerGlow 1.5s infinite alternate;
+                    font-size: 64px;
+                    line-height: 1;
+                    user-select: none;
+                `;
+                if (colorType === 'white') {
+                    badge.style.background = 'linear-gradient(135deg, #FF66FF, #CC66FF)';
+                    badge.style.border = '3px solid #CC00CC';
+                    badge.style.color = '#fff';
+                    badge.textContent = '\u2654';
+                } else {
+                    badge.style.background = 'linear-gradient(135deg, #FF9933, #FF6600)';
+                    badge.style.border = '3px solid #CC4400';
+                    badge.style.color = '#fff';
+                    badge.textContent = '\u265A';
+                }
+                return badge;
+            }
+
+            if (isStalemateEnd) {
+                visualBox.appendChild(createKingBadge('white'));
+                visualBox.appendChild(createKingBadge('black'));
+            } else {
+                const winnerBadge = createKingBadge(isWhiteWinner ? 'white' : 'black');
+                const crown = document.createElement('div');
+                crown.textContent = '\u265B';
+                crown.style.cssText = `
+                    position: absolute;
+                    top: -34px;
+                    left: 50%;
+                    transform: translateX(-50%);
+                    font-size: 46px;
+                    color: gold;
+                    text-shadow: 0 2px 12px rgba(255, 215, 0, 0.85);
+                    z-index: 1003;
+                `;
+                winnerBadge.appendChild(crown);
+                visualBox.appendChild(winnerBadge);
+            }
+
+            const messageElement = document.createElement('h2');
+            messageElement.textContent = message;
+            messageElement.style.cssText = `
+                margin: 0;
+                font-size: clamp(1.5rem, 5vw, 2.2rem);
+                text-align: center;
+                color: #fff;
+                text-shadow: 0 4px 16px rgba(0, 0, 0, 0.6);
+                font-weight: 500;
+            `;
+
+            const restartButton = document.createElement('button');
+            restartButton.textContent = 'Новая игра';
+            restartButton.className = 'btn';
+
+            restartButton.addEventListener('click', () => {
+                gameOverModal.remove();
+                if (gameMode === 'online') {
+                    resetGame();
+                } else {
+                    initLocalGame();
+                }
             });
 
+            gameOverModal.appendChild(visualBox);
+            gameOverModal.appendChild(messageElement);
+            gameOverModal.appendChild(restartButton);
+            document.body.appendChild(gameOverModal);
         }
 
-        // Вызываем функцию при загрузке страницы
+        // Модальное окно превращения пешки
+        function updateButtonSizes() {
+            const buttons = document.querySelectorAll('.modal-content button');
+            buttons.forEach(button => {
+                button.style.width = grid + 'px';
+                button.style.height = grid + 'px';
+                button.style.margin = (grid / 5) + 'px';
+                button.style.fontSize = (grid * 3 / 4) + 'px';
+                button.style.color = (r === 1) ? '#FF6600' : '#CC66FF';
+                if (gameMode === 'local' && isTouchDevice() && r === 1) {
+                    button.classList.add('rotated');
+                } else {
+                    button.classList.remove('rotated');
+                }
+            });
+        }
 
-       
-    
-        
-//Поле /////////////////
-
-
-canvas.width =  8 * grid;
-canvas.height = 8 * grid;
-
-// Обновляем стили модального окна
-
-function killf(){
-if ((y % 2 == 0 && x % 2 == 0) || (y % 2 !== 0 && x % 2 !== 0)){
-context.fillStyle = '#FFF';
-context.fillRect( x * grid,  y * grid, grid, grid);
-} else {
-context.fillStyle = '#000';
-context.fillRect( x * grid,  y * grid, grid, grid);
-}
-}
-var gameOver = false;
-var cho = false;
-var px = 0
-var py = 0
-var r = 0;
-function showPromotionModal() {
+        function showPromotionModal() {
+            updateButtonSizes();
             document.getElementById('myModal').style.display = 'block';
         }
 
         function hidePromotionModal() {
             document.getElementById('myModal').style.display = 'none';
-            
-            mat()
         }
 
         function promotePawn(pieceType) {
-             if (!gameOver) {
-            // Удаляем модальное окно
+            if (gameOver || !cho) return;
             hidePromotionModal();
-            
-            var y = px; // Замените это на координаты вашей пешки
-            var x = py; // Замените это на координаты вашей пешки
-            context.font = grid + 'px Courier New';
-            
-           
+
+            const wasWhite = (r === 0);
             switch (pieceType) {
-                case 'Q': // Ферзь
-                killf()
-                  r = (r + 1) % 2;
-           mat();
-                cho = false
-                
-                if(r==1){ 
-            context.fillStyle = '#CC66FF'; // Цвет фигуры
-            } else {
-                context.fillStyle = '#FF6600';
-            }
-                if ('ontouchstart' in window || navigator.maxTouchPoints > 0 || navigator.msMaxTouchPoints > 0) {
-                    if(r==1){ 
-                        context.fillText('\u2655', x * grid + grid / 2, grid + y * grid);
-                    }else { 
-                    context.save();
-                    // Сначала перемещаем контекст в нужную позицию
-                    context.translate(x * grid + grid / 2, y * grid);
-                    // Затем переворачиваем по оси Y
-                    context.scale(1, -1);
-                        context.fillText('\u265B', 0, 0);
-                        context.restore();
-                    }
-                } else {
-                    if(r==1){ 
-                    context.fillText('\u2655', x * grid + grid / 2, grid + y * grid);
-                    } else {
-                    context.fillText('\u265B', x * grid + grid / 2, grid + y * grid);
-                    }
-                }
-                    
-                    if(r==1){ 
-                        a[y][x] = 11
-                    }else{
-                        a[y][x] = 5    
-                    }
-                    break;
-                case 'R': // Ладья
-                killf()
-                  r = (r + 1) % 2;
-           mat();
-                cho = false
-                
-                if(r==1){ 
-            context.fillStyle = '#CC66FF'; // Цвет фигуры
-            } else {
-                context.fillStyle = '#FF6600';
-            }
-                  if ('ontouchstart' in window || navigator.maxTouchPoints > 0 || navigator.msMaxTouchPoints > 0) {
-                    if(r==1){ 
-                        context.fillText('\u2656', x * grid + grid / 2, grid + y * grid);
-                    }else { 
-                    context.save();
-                    // Сначала перемещаем контекст в нужную позицию
-                    context.translate(x * grid + grid / 2, y * grid);
-                    // Затем переворачиваем по оси Y
-                    context.scale(1, -1);
-                        context.fillText('\u265C', 0, 0);
-                        context.restore();
-                    }
-                } else {
-                    if(r==1){ 
-                    context.fillText('\u2656', x * grid + grid / 2, grid + y * grid);
-                    } else {
-                    context.fillText('\u265C', x * grid + grid / 2, grid + y * grid);
-                    }
-                }
-                    if(r==1){ 
-                        a[y][x] = 8
-                    }else{
-                        a[y][x] = 2    
-                    }
-                    break;
-                case 'B': // Слон
-                killf()
-                  r = (r + 1) % 2;
-           mat();
-                cho = false
-                
-                if(r==1){ 
-            context.fillStyle = '#CC66FF'; // Цвет фигуры
-            } else {
-                context.fillStyle = '#FF6600';
-            }
-                if ('ontouchstart' in window || navigator.maxTouchPoints > 0 || navigator.msMaxTouchPoints > 0) {
-                    if(r==1){ 
-                        context.fillText('\u2657', x * grid + grid / 2, grid + y * grid);
-                    }else { 
-                    context.save();
-                    // Сначала перемещаем контекст в нужную позицию
-                    context.translate(x * grid + grid / 2, y * grid);
-                    // Затем переворачиваем по оси Y
-                    context.scale(1, -1);
-                        context.fillText('\u265D', 0, 0);
-                        context.restore();
-                    }
-                } else {
-                    if(r==1){ 
-                    context.fillText('\u2657', x * grid + grid / 2, grid + y * grid);
-                    } else {
-                    context.fillText('\u265D', x * grid + grid / 2, grid + y * grid);
-                    }
-                }
-                    if(r==1){ 
-                        a[y][x] = 10
-                    }else{
-                        a[y][x] = 4    
-                    }
-                    break;
-                case 'N': // Конь
-                killf()
-                  r = (r + 1) % 2;
-           mat();
-                cho = false
-                
-                if(r==1){ 
-            context.fillStyle = '#CC66FF'; // Цвет фигуры
-            } else {
-                context.fillStyle = '#FF6600';
-            }
-                if ('ontouchstart' in window || navigator.maxTouchPoints > 0 || navigator.msMaxTouchPoints > 0) {
-                    if(r==1){ 
-                        context.fillText('\u2658', x * grid + grid / 2, grid + y * grid);
-                    }else { 
-                    context.save();
-                    // Сначала перемещаем контекст в нужную позицию
-                    context.translate(x * grid + grid / 2, y * grid);
-                    // Затем переворачиваем по оси Y
-                    context.scale(1, -1);
-                        context.fillText('\u265E', 0, 0);
-                        context.restore();
-                    }
-                } else {
-                    if(r==1){ 
-                    context.fillText('\u2658', x * grid + grid / 2, grid + y * grid);
-                    } else {
-                    context.fillText('\u265E', x * grid + grid / 2, grid + y * grid);
-                    }
-                }
-                    if(r==1){ 
-                        a[y][x] = 9
-                    }else{
-                        a[y][x] = 3    
-                    }
-                    break;
+                case 'Q': a[px][py] = wasWhite ? 11 : 5; break;
+                case 'R': a[px][py] = wasWhite ? 8 : 2; break;
+                case 'B': a[px][py] = wasWhite ? 10 : 4; break;
+                case 'N': a[px][py] = wasWhite ? 9 : 3; break;
             }
 
-             
-    
-    // Только после проверки мата меняем ход, если игра не окончена
-   mat();
-      
-    }
+            cho = false;
+            r = (r + 1) % 2;
+            poz = 0;
+            pozx = -1;
+            pozy = -1;
+
+            const endMessage = mat();
+            redrawBoard();
+            updateGameUI();
+
+            if (gameMode === 'online') {
+                saveGameState(endMessage);
+            }
         }
 
-        // Пример вызова модального окна, когда пешка достигает края доски
-        function onPawnPromotion() {
-            showPromotionModal();
-            updateButtonSizes();
-           
-// Вызываем функцию при изменении размера окна
-window.addEventListener('resize', updateButtonSizes);
-        }
+        document.getElementById('btnQ').addEventListener('click', () => promotePawn('Q'));
+        document.getElementById('btnR').addEventListener('click', () => promotePawn('R'));
+        document.getElementById('btnB').addEventListener('click', () => promotePawn('B'));
+        document.getElementById('btnN').addEventListener('click', () => promotePawn('N'));
 
-
-
-
-
-var sten = {
-x: -grid,
-y: -grid,
-};
-
-var s = 0 ;
-
-
-for (let i = 0; i < 8; i++){
-  
- 
-for (let j = 0; j < 8; j++){
-
-
-
-s ++; 
-if ((s % 2 == 0 && i % 2 == 0) || (s % 2 !== 0 && i % 2 !== 0)){
-
-context.fillStyle = '#000';
-context.fillRect(i * grid, j * grid, grid, grid);
-
-} else {
-context.fillStyle = '#fff';
-
-context.fillRect(i * grid, j * grid, grid, grid);
-}
-
-
-
-}
-
-}
-
-context.textAlign = 'center';
-// Добавляем функцию проверки мата
-function isCheckmate(kingX, kingY, board, currentPlayer) {
-    // Если король не под шахом, то это не мат
-    if (!isKingInCheck(kingX, kingY, board)) {
-        return false;
-    }
-    
-    // Проверяем все возможные ходы для всех фигур текущего игрока
-    for (let fromX = 0; fromX < 8; fromX++) {
-        for (let fromY = 0; fromY < 8; fromY++) {
-            const piece = board[fromX][fromY];
-            
-            // Проверяем только фигуры текущего игрока
-            if (currentPlayer === 0 && piece >= 7 && piece <= 12.5) {
-                // Белые фигуры (фиолетовые)
-                for (let toX = 0; toX < 8; toX++) {
-                    for (let toY = 0; toY < 8; toY++) {
-                        if (canMoveWithoutCheck(fromX, fromY, toX, toY, board, currentPlayer, kingX, kingY)) {
-                            return false; // Найден ход, уводящий из-под шаха
-                        }
-                    }
-                }
-            } else if (currentPlayer === 1 && piece >= 1 && piece <= 6) {
-                // Черные фигуры (оранжевые)
-                for (let toX = 0; toX < 8; toX++) {
-                    for (let toY = 0; toY < 8; toY++) {
-                        if (canMoveWithoutCheck(fromX, fromY, toX, toY, board, currentPlayer, kingX, kingY)) {
-                            return false; // Найден ход, уводящий из-под шаха
-                        }
-                    }
+        // Логика клика по доске
+        function finalizeMove(startPromotion = false) {
+            poz = 0;
+            pozx = -1;
+            pozy = -1;
+            if (startPromotion) {
+                cho = true;
+                redrawBoard();
+                showPromotionModal();
+            } else {
+                r = (r + 1) % 2;
+                const endMessage = mat();
+                redrawBoard();
+                updateGameUI();
+                if (gameMode === 'online') {
+                    saveGameState(endMessage);
                 }
             }
         }
-    }
-    
-    return true; // Ни одного хода не найдено - мат
-}
-function canMoveWithoutCheck(fromX, fromY, toX, toY, board, currentPlayer, kingX, kingY) {
-    const piece = board[fromX][fromY];
-    
-    // Пропускаем пустые клетки
-    if (piece === 0) return false;
-    
-    // Проверяем принадлежность фигуры
-    if (currentPlayer === 0 && !(piece >= 7 && piece <= 12.5)) return false;
-    if (currentPlayer === 1 && !(piece >= 1 && piece <= 6)) return false;
-    
-    // Проверяем базовые правила движения
-    if (!canAttack(fromX, fromY, toX, toY, board)) return false;
-    
-    // Проверяем, не съедаем ли свою фигуру
-    const targetPiece = board[toX][toY];
-    if (targetPiece !== 0) {
-        if (currentPlayer === 0 && targetPiece >= 7 && targetPiece <= 12.5) return false;
-        if (currentPlayer === 1 && targetPiece >= 1 && targetPiece <= 6) return false;
-    }
-    
-    // Для фигур, которым нужен свободный путь
-    if (piece === 2 || piece === 2.5 || piece === 8 || piece === 8.5 || 
-        piece === 4 || piece === 10 || piece === 5 || piece === 11) {
-        if (!isPathClear(fromX, fromY, toX, toY, board)) return false;
-    }
-    
-    // Создаем временную копию доски
-    const tempBoard = [];
-    for (let i = 0; i < 8; i++) {
-        tempBoard[i] = [...board[i]];
-    }
-    
-    // Сохраняем оригинальные значения
-    const originalFrom = tempBoard[fromX][fromY];
-    const originalTo = tempBoard[toX][toY];
-    
-    // Выполняем временный ход
-    tempBoard[toX][toY] = originalFrom;
-    tempBoard[fromX][fromY] = 0;
-    
-    // Обновляем позицию короля если двигали короля
-    let newKingX = kingX;
-    let newKingY = kingY;
-    if (piece === 6 || piece === 5.5 || piece === 12 || piece === 12.5) {
-        newKingX = toX;
-        newKingY = toY;
-    }
-    
-    // Проверяем, остался ли король под шахом после хода
-    const stillInCheck = isKingInCheck(newKingX, newKingY, tempBoard);
-    
-    return !stillInCheck;
-}
 
-// Функция проверки валидности хода (упрощенная версия)
-function isValidMove(fromX, fromY, toX, toY, board, currentPlayer) {
-    const piece = board[fromX][fromY];
-    
-    // Проверяем, что ход соответствует правилам фигуры
-    if (!canAttack(fromX, fromY, toX, toY, board)) {
-        return false;
-    }
-    
-    // Проверяем, что не съедаем свою фигуру
-    const targetPiece = board[toX][toY];
-    if ((currentPlayer === 0 && targetPiece >= 7 && targetPiece <= 12.5) ||
-        (currentPlayer === 1 && targetPiece >= 1 && targetPiece <= 6)) {
-        return false;
-    }
-    
-    // Для ладьи, слона, ферзя проверяем свободный путь
-    if (piece === 2 || piece === 2.5 || piece === 8 || piece === 8.5 || 
-        piece === 4 || piece === 10 || piece === 5 || piece === 11) {
-        return isPathClear(fromX, fromY, toX, toY, board);
-    }
-    
-    return true;
-}
-
-
-
-
-// Функция проверки пата
-function isStalemate(kingX, kingY, board, currentPlayer) {
-    // Если король под шахом, то это не пат
-    if (isKingInCheck(kingX, kingY, board)) {
-        return false;
-    }
-    
-    // Проверяем все возможные ходы для всех фигур текущего игрока
-    for (let fromX = 0; fromX < 8; fromX++) {
-        for (let fromY = 0; fromY < 8; fromY++) {
-            const piece = board[fromX][fromY];
-            
-            // Проверяем только фигуры текущего игрока
-            if (currentPlayer === 0 && piece >= 7 && piece <= 12.5) {
-                // Белые фигуры (фиолетовые)
-                for (let toX = 0; toX < 8; toX++) {
-                    for (let toY = 0; toY < 8; toY++) {
-                        if (canMoveWithoutCheck(fromX, fromY, toX, toY, board, currentPlayer, kingX, kingY)) {
-                            return false; // Найден допустимый ход - не пат
-                        }
-                    }
-                }
-            } else if (currentPlayer === 1 && piece >= 1 && piece <= 6) {
-                // Черные фигуры (оранжевые)
-                for (let toX = 0; toX < 8; toX++) {
-                    for (let toY = 0; toY < 8; toY++) {
-                        if (canMoveWithoutCheck(fromX, fromY, toX, toY, board, currentPlayer, kingX, kingY)) {
-                            return false; // Найден допустимый ход - не пат
-                        }
-                    }
-                }
+        canvas.addEventListener('click', (el) => {
+            if (gameOver || cho) return;
+            if (gameMode === 'online') {
+                const myColor = (playerNumber === 1) ? 0 : 1;
+                if (r !== myColor) return;
             }
-        }
-    }
-    
-    return true; // Ни одного хода не найдено - пат
-}
-// Обновляем функцию mat() для проверки мата и пата
-function mat() {
-    // Проверяем мат и пат для обоих игроков после каждого хода
-    if (r == 0) {
-        // Проверяем для белых (фиолетовых)
-        if (isKingInCheck(korx, kory, a)) {
-            if (isCheckmate(korx, kory, a, 0)) {
-                gameOver = true;
-                showGameOver("Мат! Оранжевые выиграли!");
+
+            const rect = canvas.getBoundingClientRect();
+            const clickX = el.clientX - rect.left;
+            const clickY = el.clientY - rect.top;
+            const visRow = Math.floor(clickY / grid);
+            const visCol = Math.floor(clickX / grid);
+            if (visRow < 0 || visRow > 7 || visCol < 0 || visCol > 7) return;
+
+            const flipped = isBoardFlipped();
+            const i = flipped ? 7 - visRow : visRow;
+            const j = flipped ? 7 - visCol : visCol;
+
+            // Выбор своей фигуры
+            if (a[i][j] > 6 && a[i][j] <= 12.5 && r === 0) {
+                poz = a[i][j];
+                pozx = i;
+                pozy = j;
+                x = j;
+                y = i;
+                redrawBoard();
                 return;
             }
-            // Подсвечиваем шах для белых
-            context.fillStyle = '#DC143c';
-            context.fillRect(kory * grid, korx * grid, grid, grid/8);
-        } else {
-            // Проверяем пат для белых
-            if (isStalemate(korx, kory, a, 0)) {
-                gameOver = true;
-                showGameOver("Пат! Ничья!");
+            if (a[i][j] > 0 && a[i][j] < 7 && r === 1) {
+                poz = a[i][j];
+                pozx = i;
+                pozy = j;
+                x = j;
+                y = i;
+                redrawBoard();
                 return;
             }
-        }
-    } 
-    else if (r == 1) {
-        // Проверяем для черных (оранжевых)
-        if (isKingInCheck(korbx, korby, a)) {
-            if (isCheckmate(korbx, korby, a, 1)) {
-                gameOver = true;
-                showGameOver("Мат! Фиолетовые выиграли!");
+
+            if (poz === 0 || pozx < 0 || pozy < 0) return;
+
+            // Взятие на проходе (белые)
+            if (poz === 7 && r === 0 && (pozx !== i || pozy !== j) &&
+                a[i][j] === 0.2 && pozx - 1 === i && (pozy + 1 === j || pozy - 1 === j)) {
+                const prevTarget = a[i][j];
+                const prevCaptured = a[i + 1][j];
+                a[pozx][pozy] = 0;
+                a[i][j] = 7;
+                a[i + 1][j] = 0;
+                if (!isKingInCheck(korx, kory, a)) {
+                    clearEnPassantMarkers();
+                    finalizeMove(false);
+                } else {
+                    a[pozx][pozy] = 7;
+                    a[i][j] = prevTarget;
+                    a[i + 1][j] = prevCaptured;
+                }
                 return;
             }
-            // Подсвечиваем шах для черных
-            if ('ontouchstart' in window || navigator.maxTouchPoints > 0 || navigator.msMaxTouchPoints > 0) {
-                context.fillStyle = '#DC143c';
-                context.fillRect(korby * grid, korbx * grid + grid*7/8, grid, grid/8);
-            } else {
-                context.fillStyle = '#DC143c';
-                context.fillRect(korby * grid, korbx * grid, grid, grid/8);
-            }
-        } else {
-            // Проверяем пат для черных
-            if (isStalemate(korbx, korby, a, 1)) {
-                gameOver = true;
-                showGameOver("Пат! Ничья!");
+
+            // Взятие на проходе (черные)
+            if (poz === 1 && r === 1 && (pozx !== i || pozy !== j) &&
+                a[i][j] === 13.1 && pozx + 1 === i && (pozy + 1 === j || pozy - 1 === j)) {
+                const prevTarget = a[i][j];
+                const prevCaptured = a[i - 1][j];
+                a[pozx][pozy] = 0;
+                a[i][j] = 1;
+                a[i - 1][j] = 0;
+                if (!isKingInCheck(korbx, korby, a)) {
+                    clearEnPassantMarkers();
+                    finalizeMove(false);
+                } else {
+                    a[pozx][pozy] = 1;
+                    a[i][j] = prevTarget;
+                    a[i - 1][j] = prevCaptured;
+                }
                 return;
             }
+
+            // Обычный ход и взятие белой пешки
+            if (poz === 7 && r === 0 && (
+                (a[i][j] === 0 && i === pozx - 1 && j === pozy) ||
+                (a[i][j] > 0 && a[i][j] < 7 && (i === pozx - 1 && (j === pozy - 1 || j === pozy + 1)))
+            )) {
+                const fig = a[i][j];
+                a[pozx][pozy] = 0;
+                a[i][j] = 7;
+                if (!isKingInCheck(korx, kory, a)) {
+                    clearEnPassantMarkers();
+                    if (i === 0) {
+                        px = i; py = j;
+                        finalizeMove(true);
+                    } else {
+                        finalizeMove(false);
+                    }
+                } else {
+                    a[pozx][pozy] = 7;
+                    a[i][j] = fig;
+                }
+                return;
+            }
+
+            // Двойной ход белой пешки
+            if (poz === 7 && r === 0 && pozx === 6 && a[i][j] === 0 && a[i + 1][j] === 0 &&
+                i === pozx - 2 && j === pozy) {
+                a[pozx][pozy] = 0;
+                a[i][j] = 7;
+                if (!isKingInCheck(korx, kory, a)) {
+                    clearEnPassantMarkers();
+                    a[i + 1][j] = 13.1;
+                    finalizeMove(false);
+                } else {
+                    a[pozx][pozy] = 7;
+                    a[i][j] = 0;
+                }
+                return;
+            }
+
+            // Обычный ход и взятие черной пешки
+            if (poz === 1 && r === 1 && (
+                (a[i][j] === 0 && i === pozx + 1 && j === pozy) ||
+                (a[i][j] > 6 && a[i][j] <= 12.5 && (i === pozx + 1 && (j === pozy + 1 || j === pozy - 1)))
+            )) {
+                const fig = a[i][j];
+                a[pozx][pozy] = 0;
+                a[i][j] = 1;
+                if (!isKingInCheck(korbx, korby, a)) {
+                    clearEnPassantMarkers();
+                    if (i === 7) {
+                        px = i; py = j;
+                        finalizeMove(true);
+                    } else {
+                        finalizeMove(false);
+                    }
+                } else {
+                    a[pozx][pozy] = 1;
+                    a[i][j] = fig;
+                }
+                return;
+            }
+
+            // Двойной ход черной пешки
+            if (poz === 1 && r === 1 && pozx === 1 && a[i][j] === 0 && a[i - 1][j] === 0 &&
+                i === pozx + 2 && j === pozy) {
+                a[pozx][pozy] = 0;
+                a[i][j] = 1;
+                if (!isKingInCheck(korbx, korby, a)) {
+                    clearEnPassantMarkers();
+                    a[i - 1][j] = 0.2;
+                    finalizeMove(false);
+                } else {
+                    a[pozx][pozy] = 1;
+                    a[i][j] = 0;
+                }
+                return;
+            }
+
+            // Слоны
+            if (poz === 4 && r === 1 && (pozx !== i && pozy !== j) && Math.abs(pozx - i) === Math.abs(pozy - j)) {
+                const fig = a[i][j];
+                if (isPathClear(pozx, pozy, i, j, a)) {
+                    a[pozx][pozy] = 0;
+                    a[i][j] = 4;
+                    if (!isKingInCheck(korbx, korby, a)) {
+                        clearEnPassantMarkers();
+                        finalizeMove(false);
+                    } else {
+                        a[pozx][pozy] = 4;
+                        a[i][j] = fig;
+                    }
+                }
+                return;
+            }
+            if (poz === 10 && r === 0 && (pozx !== i && pozy !== j) && Math.abs(pozx - i) === Math.abs(pozy - j)) {
+                const fig = a[i][j];
+                if (isPathClear(pozx, pozy, i, j, a)) {
+                    a[pozx][pozy] = 0;
+                    a[i][j] = 10;
+                    if (!isKingInCheck(korx, kory, a)) {
+                        clearEnPassantMarkers();
+                        finalizeMove(false);
+                    } else {
+                        a[pozx][pozy] = 10;
+                        a[i][j] = fig;
+                    }
+                }
+                return;
+            }
+
+            // Кони
+            if (poz === 3 && r === 1 && ((Math.abs(pozx - i) === 2 && Math.abs(pozy - j) === 1) || (Math.abs(pozx - i) === 1 && Math.abs(pozy - j) === 2))) {
+                const fig = a[i][j];
+                a[pozx][pozy] = 0;
+                a[i][j] = 3;
+                if (!isKingInCheck(korbx, korby, a)) {
+                    clearEnPassantMarkers();
+                    finalizeMove(false);
+                } else {
+                    a[pozx][pozy] = 3;
+                    a[i][j] = fig;
+                }
+                return;
+            }
+            if (poz === 9 && r === 0 && ((Math.abs(pozx - i) === 2 && Math.abs(pozy - j) === 1) || (Math.abs(pozx - i) === 1 && Math.abs(pozy - j) === 2))) {
+                const fig = a[i][j];
+                a[pozx][pozy] = 0;
+                a[i][j] = 9;
+                if (!isKingInCheck(korx, kory, a)) {
+                    clearEnPassantMarkers();
+                    finalizeMove(false);
+                } else {
+                    a[pozx][pozy] = 9;
+                    a[i][j] = fig;
+                }
+                return;
+            }
+
+            // Ладьи
+            if ((poz === 2 || poz === 2.5) && r === 1 && ((pozx !== i && pozy === j) || (pozy !== j && pozx === i))) {
+                const fig = a[i][j];
+                if (isPathClear(pozx, pozy, i, j, a)) {
+                    a[pozx][pozy] = 0;
+                    a[i][j] = 2;
+                    if (!isKingInCheck(korbx, korby, a)) {
+                        clearEnPassantMarkers();
+                        finalizeMove(false);
+                    } else {
+                        a[pozx][pozy] = poz;
+                        a[i][j] = fig;
+                    }
+                }
+                return;
+            }
+            if ((poz === 8 || poz === 8.5) && r === 0 && ((pozx !== i && pozy === j) || (pozy !== j && pozx === i))) {
+                const fig = a[i][j];
+                if (isPathClear(pozx, pozy, i, j, a)) {
+                    a[pozx][pozy] = 0;
+                    a[i][j] = 8;
+                    if (!isKingInCheck(korx, kory, a)) {
+                        clearEnPassantMarkers();
+                        finalizeMove(false);
+                    } else {
+                        a[pozx][pozy] = poz;
+                        a[i][j] = fig;
+                    }
+                }
+                return;
+            }
+
+            // Ферзи
+            if (poz === 5 && r === 1 && (pozx !== i || pozy !== j) && (pozx === i || pozy === j || Math.abs(pozx - i) === Math.abs(pozy - j))) {
+                const fig = a[i][j];
+                if (isPathClear(pozx, pozy, i, j, a)) {
+                    a[pozx][pozy] = 0;
+                    a[i][j] = 5;
+                    if (!isKingInCheck(korbx, korby, a)) {
+                        clearEnPassantMarkers();
+                        finalizeMove(false);
+                    } else {
+                        a[pozx][pozy] = 5;
+                        a[i][j] = fig;
+                    }
+                }
+                return;
+            }
+            if (poz === 11 && r === 0 && (pozx !== i || pozy !== j) && (pozx === i || pozy === j || Math.abs(pozx - i) === Math.abs(pozy - j))) {
+                const fig = a[i][j];
+                if (isPathClear(pozx, pozy, i, j, a)) {
+                    a[pozx][pozy] = 0;
+                    a[i][j] = 11;
+                    if (!isKingInCheck(korx, kory, a)) {
+                        clearEnPassantMarkers();
+                        finalizeMove(false);
+                    } else {
+                        a[pozx][pozy] = 11;
+                        a[i][j] = fig;
+                    }
+                }
+                return;
+            }
+
+            // Короли
+            if ((poz === 6 || poz === 5.5) && r === 1 && (pozx !== i || pozy !== j) && Math.abs(pozx - i) <= 1 && Math.abs(pozy - j) <= 1) {
+                const fig = a[i][j];
+                a[pozx][pozy] = 0;
+                a[i][j] = 6;
+                if (!isKingInCheck(i, j, a)) {
+                    korbx = i;
+                    korby = j;
+                    clearEnPassantMarkers();
+                    finalizeMove(false);
+                } else {
+                    a[pozx][pozy] = poz;
+                    a[i][j] = fig;
+                }
+                return;
+            }
+            if ((poz === 12 || poz === 12.5) && r === 0 && (pozx !== i || pozy !== j) && Math.abs(pozx - i) <= 1 && Math.abs(pozy - j) <= 1) {
+                const fig = a[i][j];
+                a[pozx][pozy] = 0;
+                a[i][j] = 12;
+                if (!isKingInCheck(i, j, a)) {
+                    korx = i;
+                    kory = j;
+                    clearEnPassantMarkers();
+                    finalizeMove(false);
+                } else {
+                    a[pozx][pozy] = poz;
+                    a[i][j] = fig;
+                }
+                return;
+            }
+
+            // Рокировка черных (длинная и короткая)
+            if (poz === 5.5 && r === 1 && a[0][0] === 2.5 && a[0][1] === 0 && a[0][2] === 0 && a[0][3] === 0 && i === 0 && j === 2) {
+                if (!isKingInCheck(0, 3, a) && !isKingInCheck(0, 4, a) && !isKingInCheck(0, 2, a)) {
+                    a[0][4] = 0; a[0][0] = 0; a[0][2] = 6; a[0][3] = 2;
+                    korbx = 0; korby = 2;
+                    clearEnPassantMarkers();
+                    finalizeMove(false);
+                }
+                return;
+            }
+            if (poz === 5.5 && r === 1 && a[0][7] === 2.5 && a[0][5] === 0 && a[0][6] === 0 && i === 0 && j === 6) {
+                if (!isKingInCheck(0, 6, a) && !isKingInCheck(0, 4, a) && !isKingInCheck(0, 5, a)) {
+                    a[0][4] = 0; a[0][7] = 0; a[0][6] = 6; a[0][5] = 2;
+                    korbx = 0; korby = 6;
+                    clearEnPassantMarkers();
+                    finalizeMove(false);
+                }
+                return;
+            }
+
+            // Рокировка белых (длинная и короткая)
+            if (poz === 12.5 && r === 0 && a[7][0] === 8.5 && a[7][1] === 0 && a[7][2] === 0 && a[7][3] === 0 && i === 7 && j === 2) {
+                if (!isKingInCheck(7, 3, a) && !isKingInCheck(7, 4, a) && !isKingInCheck(7, 2, a)) {
+                    a[7][4] = 0; a[7][0] = 0; a[7][2] = 12; a[7][3] = 8;
+                    korx = 7; kory = 2;
+                    clearEnPassantMarkers();
+                    finalizeMove(false);
+                }
+                return;
+            }
+            if (poz === 12.5 && r === 0 && a[7][7] === 8.5 && a[7][5] === 0 && a[7][6] === 0 && i === 7 && j === 6) {
+                if (!isKingInCheck(7, 6, a) && !isKingInCheck(7, 4, a) && !isKingInCheck(7, 5, a)) {
+                    a[7][4] = 0; a[7][7] = 0; a[7][6] = 12; a[7][5] = 8;
+                    korx = 7; kory = 6;
+                    clearEnPassantMarkers();
+                    finalizeMove(false);
+                }
+                return;
+            }
+        });
+
+        // Управление экранами
+        function showModeSelection() {
+            modeSelection.classList.remove('hidden');
+            onlineSetup.classList.add('hidden');
+            canvas.classList.add('hidden');
+            gameInfo.classList.add('hidden');
+            statusMessage.classList.add('hidden');
+            backBtn.classList.add('hidden');
         }
-    }
-}
 
-// Функция показа сообщения о конце игры
-function showGameOver(message) {
-    // Убедимся, что предыдущее модальное окно удалено
-    const existingModal = document.getElementById('gameOverModal');
-    if (existingModal) {
-        existingModal.remove();
-    }
-    
-    const gameOverModal = document.createElement('div');
-    gameOverModal.id = 'gameOverModal';
-    gameOverModal.style.cssText = `
-        position: fixed;
-        top: 0;
-        left: 0;
-        width: 100vw;
-        height: 100vh;
-        background-color: rgba(0, 0, 0, 0.9);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        z-index: 1000;
-        font-family: Arial, sans-serif;
-    `;
-    
-    const modalContent = document.createElement('div');
-    modalContent.style.cssText = `
-        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-        padding: 40px;
-        border-radius: 20px;
-        text-align: center;
-        color: white;
-        box-shadow: 0 15px 40px rgba(0,0,0,0.7);
-        border: 3px solid gold;
-        max-width: 80%;
-    `;
-    
-    const messageElement = document.createElement('h2');
-    messageElement.textContent = message;
-    messageElement.style.cssText = `
-        margin: 0 0 30px 0;
-        font-size: 32px;
-        text-shadow: 3px 3px 6px rgba(0,0,0,0.5);
-        color: #FFD700;
-    `;
-    
-    const restartButton = document.createElement('button');
-    restartButton.textContent = 'Новая игра';
-    restartButton.style.cssText = `
-        background: #FF6600;
-        color: white;
-        border: none;
-        padding: 15px 30px;
-        font-size: 20px;
-        border-radius: 10px;
-        cursor: pointer;
-        transition: all 0.3s;
-        font-weight: bold;
-    `;
-    
-    restartButton.onmouseover = function() { 
-        this.style.background = '#FF4500';
-        this.style.transform = 'scale(1.05)';
-    };
-    restartButton.onmouseout = function() { 
-        this.style.background = '#FF6600';
-        this.style.transform = 'scale(1)';
-    };
-    
-    restartButton.onclick = function() {
-        location.reload();
-    };
-    
-    modalContent.appendChild(messageElement);
-    modalContent.appendChild(restartButton);
-    gameOverModal.appendChild(modalContent);
-    document.body.appendChild(gameOverModal);
-}
-
-function showScore(){
-context.clearRect( 0,  grid * 7.75 , grid/5.5, grid);
-
-if (r == 1){
-  context.fillStyle = '#FF6600';
-
-} else {
-  context.fillStyle = '#CC66FF';
-}
-context.font = grid/4 + 'px Courier New';
-
-context.fillText('☻' ,  grid/12, grid * 8 - 1);
-
-}
-
-////////////////////////////////////////////////////////////////////////////
-
-var x = 0;
-var y = 0;
-
-
-
-// Пешка
-
-
-function drawPiece(symbol, x, y, color) {
-    context.fillStyle = color;
-    context.font = grid + 'px Courier New';
-    if ('ontouchstart' in window || navigator.maxTouchPoints > 0 || navigator.msMaxTouchPoints > 0) {
-if (x<2){ 
-    context.save();
-// Сначала перемещаем контекст в нужную позицию
-context.translate(y * grid + grid / 2, x * grid);
-// Затем переворачиваем по оси Y
-context.scale(1, -1);
-    context.fillText(symbol, 0, 0);
-    context.restore();
-}else{
-    context.fillText(symbol, y * grid + grid / 2, grid + x * grid);
-}
-    }else{
-        context.fillText(symbol, y * grid + grid / 2, grid + x * grid);
-    }
-
-}
-
-const whitePieces = [
-    { symbol: '\u2659', x: 6, y: 0 }, { symbol: '\u2659', x: 6, y: 1 }, 
-    { symbol: '\u2659', x: 6, y: 2 }, { symbol: '\u2659', x: 6, y: 3 }, 
-    { symbol: '\u2659', x: 6, y: 4 }, { symbol: '\u2659', x: 6, y: 5 }, 
-    { symbol: '\u2659', x: 6, y: 6 }, { symbol: '\u2659', x: 6, y: 7 }, 
-    { symbol: '\u2654', x: 7, y: 4 }, { symbol: '\u2655', x: 7, y: 3 }, 
-    { symbol: '\u2656', x: 7, y: 0 }, { symbol: '\u2656', x: 7, y: 7 }, 
-    { symbol: '\u2657', x: 7, y: 2 }, { symbol: '\u2657', x: 7, y: 5 }, 
-    { symbol: '\u2658', x: 7, y: 1 }, { symbol: '\u2658', x: 7, y: 6 }
-];
-
-const blackPieces = [
-    { symbol: '\u265F', x: 1, y: 0 }, { symbol: '\u265F', x: 1, y: 1 }, 
-    { symbol: '\u265F', x: 1, y: 2 }, { symbol: '\u265F', x: 1, y: 3 }, 
-    { symbol: '\u265F', x: 1, y: 4 }, { symbol: '\u265F', x: 1, y: 5 }, 
-    { symbol: '\u265F', x: 1, y: 6 }, { symbol: '\u265F', x: 1, y: 7 }, 
-    { symbol: '\u265A', x: 0, y: 4 }, { symbol: '\u265B', x: 0, y: 3 }, 
-    { symbol: '\u265C', x: 0, y: 0 }, { symbol: '\u265C', x: 0, y: 7 }, 
-    { symbol: '\u265D', x: 0, y: 2 }, { symbol: '\u265D', x: 0, y: 5 }, 
-    { symbol: '\u265E', x: 0, y: 1 }, { symbol: '\u265E', x: 0, y: 6 }
-];
-
-// Рисуем белые фигуры
-whitePieces.forEach(piece => drawPiece(piece.symbol, piece.x, piece.y, '#CC66FF'));
-
-blackPieces.forEach(piece => drawPiece(piece.symbol, piece.x, piece.y, '#FF6600'));
-
-
-
-///////
-
-
-
-var a = [];
-
-for (let i = 0; i < 8; i++) {
-    let row = [];
-
-    // Определяем значения для каждой строки на основе индекса `i`
-    if (i === 1) {
-        row = Array(8).fill(1); // Заполнение всей строки единицами
-    } else if (i === 0) {
-        row = [2.5, 3, 4, 5, 5.5, 4, 3, 2.5]; // Заполнение первой строки
-    } else if (i === 6) {
-        row = Array(8).fill(7); // Заполнение всей строки семерками
-    } else if (i === 7) {
-        row = [8.5, 9, 10, 11, 12.5, 10, 9, 8.5]; // Заполнение последней строки
-    } else {
-        row = Array(8).fill(0); // Заполнение остальных строк нулями
-    }
-
-    a.push(row);
-}
-
-
-
-x = 10;
-y = 10;
-
-
-function shag() {
-    if (r == 1 && isKingInCheck(korbx, korby, a)) {
-        if ('ontouchstart' in window || navigator.maxTouchPoints > 0 || navigator.msMaxTouchPoints > 0) {
-            context.fillStyle = '#DC143c';
-            context.fillRect(korby * grid, korbx * grid + grid*7/8, grid, grid/8);
-        } else {
-            context.fillStyle = '#DC143c';
-            context.fillRect(korby * grid, korbx * grid, grid, grid/8);
+        function showOnlineSetup() {
+            modeSelection.classList.add('hidden');
+            onlineSetup.classList.remove('hidden');
+            canvas.classList.add('hidden');
+            gameInfo.classList.add('hidden');
+            statusMessage.classList.add('hidden');
+            backBtn.classList.remove('hidden');
         }
-    } 
-    if (r == 0 && isKingInCheck(korx, kory, a)) {
-        context.fillStyle = '#DC143c';
-        context.fillRect(kory * grid, korx * grid, grid, grid/8);
-    } 
-}
 
-function isKingInCheck(kingX, kingY, board) {
-  
-    // Ищем фигуры противника
-    const enemyPieces = (r === 0) ? [1, 2, 3, 4, 5, 6, 5.5, 2.5] : [7, 8, 9, 10, 11, 12, 12.5, 8.5];
+        function showGameScreen() {
+            modeSelection.classList.add('hidden');
+            onlineSetup.classList.add('hidden');
+            canvas.classList.remove('hidden');
+            gameInfo.classList.remove('hidden');
+            statusMessage.classList.remove('hidden');
+            backBtn.classList.remove('hidden');
+            computeGrid();
+            redrawBoard();
+        }
 
-    for (let piece of enemyPieces) {
-        for (let x = 0; x < board.length; x++) {
-            for (let y = 0; y < board[x].length; y++) {
-                if (board[x][y] === piece) {
-                    // Для каждой фигуры проверяем, может ли она атаковать короля
-                    if (canAttack(x, y, kingX, kingY, board)) {
-                        
-                        return true; // Король под шахом
-                        
+        function hideGameScreen() {
+            canvas.classList.add('hidden');
+            gameInfo.classList.add('hidden');
+            statusMessage.classList.add('hidden');
+        }
+
+        function updateGameUI() {
+            player1Info.classList.toggle('current-player', r === 0);
+            player2Info.classList.toggle('current-player', r === 1);
+
+            if (gameMode === 'local') {
+                player1Info.querySelector('span').textContent = 'Белые';
+                player2Info.querySelector('span').textContent = 'Черные';
+                if (!gameOver) {
+                    statusMessage.textContent = (r === 0) ? 'Ход белых (фиолетовые)' : 'Ход черных (оранжевые)';
+                    statusMessage.style.color = (r === 0) ? '#CC66FF' : '#FF6600';
+                }
+            } else if (gameMode === 'online') {
+                player1Info.querySelector('span').textContent = player1Name + ' (Белые)';
+                player2Info.querySelector('span').textContent = player2Name + ' (Черные)';
+                if (!gameOver) {
+                    const myColor = (playerNumber === 1) ? 0 : 1;
+                    if (r === myColor) {
+                        statusMessage.textContent = 'Ваш ход';
+                        statusMessage.style.color = '#00ff88';
+                    } else {
+                        statusMessage.textContent = 'Ход противника';
+                        statusMessage.style.color = '#ff4757';
                     }
                 }
             }
         }
-    }
-    
-    
-    return false; // Король не под шахом
-}
 
+        function initChessState() {
+            a = createInitialBoard();
+            r = 0; // В шахматах всегда первыми ходят белые
+            gameOver = false;
+            cho = false;
+            px = 0; py = 0;
+            korx = 7; kory = 4;
+            korbx = 0; korby = 4;
+            poz = 0;
+            pozx = -1; pozy = -1;
+            const existingModal = document.getElementById('gameOverModal');
+            if (existingModal) existingModal.remove();
+            hidePromotionModal();
+        }
 
+        function initLocalGame() {
+            initChessState();
+            player1Name = 'Белые';
+            player2Name = 'Черные';
+            showGameScreen();
+            updateGameUI();
+        }
 
+        // Firebase онлайн логика (ветка chessGames)
+        function generateGameId() {
+            return Math.random().toString(36).substring(2, 8).toUpperCase();
+        }
 
+        async function cleanupOldGames() {
+            try {
+                const snapshot = await get(ref(database, 'chessGames'));
+                if (!snapshot.exists()) return;
 
-function canAttack(fromX, fromY, toX, toY, board) {
-    const piece = board[fromX][fromY];
-    const targetPiece = board[toX][toY];
-
-    switch (piece) {
-        case 1: // Черная пешка (оранжевая)
-            // Атака по диагонали
-            if (fromX + 1 === toX && Math.abs(fromY - toY) === 1) {
-                return targetPiece !== 0 && targetPiece >= 7; // Может атаковать только белые фигуры
-            }
-            // Движение вперед
-            if (fromY === toY) {
-                if (fromX + 1 === toX) {
-                    return targetPiece === 0; // Одна клетка вперед
+                const games = snapshot.val();
+                const gameIds = Object.keys(games);
+                if (gameIds.length >= 100) {
+                    const sortedGames = gameIds.sort((idA, idB) => {
+                        return (games[idA].createdAt || 0) - (games[idB].createdAt || 0);
+                    });
+                    const toDelete = sortedGames.slice(0, gameIds.length - 99);
+                    for (const id of toDelete) {
+                        await remove(ref(database, 'chessGames/' + id));
+                    }
                 }
-                if (fromX === 1 && fromX + 2 === toX) {
-                    return targetPiece === 0 && board[fromX + 1][fromY] === 0; // Две клетки вперед
-                }
-            }
-            break;
-            
-        case 7: // Белая пешка (фиолетовая)
-            // Атака по диагонали
-            if (fromX - 1 === toX && Math.abs(fromY - toY) === 1) {
-                return targetPiece !== 0 && targetPiece <= 6; // Может атаковать только черные фигуры
-            }
-            // Движение вперед
-            if (fromY === toY) {
-                if (fromX - 1 === toX) {
-                    return targetPiece === 0; // Одна клетка вперед
-                }
-                if (fromX === 6 && fromX - 2 === toX) {
-                    return targetPiece === 0 && board[fromX - 1][fromY] === 0; // Две клетки вперед
-                }
-            }
-            break;
-            
-        case 2: case 2.5: case 8: case 8.5: // Ладьи
-            if ((fromX === toX || fromY === toY)) {
-                return isPathClear(fromX, fromY, toX, toY, board);
-            }
-            break;
-            
-        case 3: case 9: // Кони
-            return (Math.abs(fromX - toX) === 2 && Math.abs(fromY - toY) === 1) ||
-                   (Math.abs(fromX - toX) === 1 && Math.abs(fromY - toY) === 2);
-                   
-        case 4: case 10: // Слоны
-            if (Math.abs(fromX - toX) === Math.abs(fromY - toY)) {
-                return isPathClear(fromX, fromY, toX, toY, board);
-            }
-            break;
-            
-        case 5: case 11: // Ферзи
-            if (fromX === toX || fromY === toY || Math.abs(fromX - toX) === Math.abs(fromY - toY)) {
-                return isPathClear(fromX, fromY, toX, toY, board);
-            }
-            break;
-            
-        case 6: case 5.5: case 12: case 12.5: // Короли
-            return Math.abs(fromX - toX) <= 1 && Math.abs(fromY - toY) <= 1;
-    }
-
-    return false;
-}
-
-// Предполагается, что данная функция уже реализована
-function isPathClear(fromX, fromY, toX, toY, board) {
-    // Если мы движемся по вертикали
-    if (fromX === toX) {
-        let step = (toY > fromY) ? 1 : -1; // Определяем направление движения
-        for (let y = fromY + step; y !== toY; y += step) {
-            if (board[fromX][y] !== 0) { // Проверяем, занята ли клетка
-                return false; // Путь занят
+            } catch (error) {
+                console.error('Ошибка очистки старых комнат:', error);
             }
         }
-    } 
-    // Если мы движемся по горизонтали
-    else if (fromY === toY) {
-        let step = (toX > fromX) ? 1 : -1; // Определяем направление движения
-        for (let x = fromX + step; x !== toX; x += step) {
-            if (board[x][fromY] !== 0) { // Проверяем, занята ли клетка
-                return false; // Путь занят
+
+        async function saveGameState(winnerMessage = null) {
+            if (!gameRef) return;
+            isMakingMove = true;
+
+            const updates = {
+                board: a,
+                currentPlayer: r,
+                korx,
+                kory,
+                korbx,
+                korby
+            };
+
+            if (winnerMessage) {
+                updates.status = 'finished';
+                updates.winnerMessage = winnerMessage;
+            }
+
+            try {
+                await update(gameRef, updates);
+            } catch (error) {
+                console.error('Ошибка сохранения игры:', error);
+            } finally {
+                setTimeout(() => {
+                    isMakingMove = false;
+                }, 400);
             }
         }
-    } 
-    // Если мы движемся по диагонали
-    else if (Math.abs(fromX - toX) === Math.abs(fromY - toY)) {
-        let xStep = (toX > fromX) ? 1 : -1;
-        let yStep = (toY > fromY) ? 1 : -1;
-        let x = fromX + xStep;
-        let y = fromY + yStep;
-        while (x !== toX && y !== toY) {
-            if (board[x][y] !== 0) { // Проверяем, занята ли клетка
-                return false; // Путь занят
+
+        function setupGameListener() {
+            if (unsubscribeGame) {
+                unsubscribeGame();
+                unsubscribeGame = null;
             }
-            x += xStep;
-            y += yStep;
+            gameRef = ref(database, 'chessGames/' + gameId);
+            unsubscribeGame = onValue(gameRef, (snapshot) => {
+                if (isMakingMove) return;
+
+                const gameData = snapshot.val();
+                if (!gameData) return;
+
+                if (gameData.board) {
+                    a = normalizeChessBoard(gameData.board);
+                }
+                r = (typeof gameData.currentPlayer === 'number') ? gameData.currentPlayer : 0;
+                korx = (typeof gameData.korx === 'number') ? gameData.korx : 7;
+                kory = (typeof gameData.kory === 'number') ? gameData.kory : 4;
+                korbx = (typeof gameData.korbx === 'number') ? gameData.korbx : 0;
+                korby = (typeof gameData.korby === 'number') ? gameData.korby : 4;
+
+                player1Name = gameData.player1 || 'Игрок 1';
+                player2Name = gameData.player2 || 'Игрок 2';
+
+                if (gameData.status === 'waiting') {
+                    waitingMessage.style.display = 'block';
+                } else {
+                    waitingMessage.style.display = 'none';
+                    if (canvas.classList.contains('hidden')) {
+                        showGameScreen();
+                    }
+                }
+
+                poz = 0;
+                pozx = -1;
+                pozy = -1;
+
+                if (gameData.status === 'finished' && gameData.winnerMessage) {
+                    gameOver = true;
+                    redrawBoard();
+                    updateGameUI();
+                    if (!document.getElementById('gameOverModal')) {
+                        showGameOver(gameData.winnerMessage);
+                    }
+                    return;
+                }
+
+                redrawBoard();
+                updateGameUI();
+            });
         }
-    } else {
-        return false; // Невозможно двигаться по указанным координатам
-    }
 
-    return true; // Путь свободен
-}
-
-var korx = 7
-var kory = 4
-var korbx = 0
-var korby = 4
-
-
-var poz = 0;
-document.onclick = (el) => {
-if(!gameOver){
-if(!cho){ 
-i = Math.floor(el.offsetY/grid)
-j = Math.floor(el.offsetX/grid)
-
-
-// Пешка
-function p(){
-
-
-context.fillStyle = '#CC66FF';
-
-
-context.font = grid + 'px Courier New';
-context.fillText('\u2659',   Math.floor(el.offsetX/grid) * grid +grid/2, grid + Math.floor(el.offsetY/grid) * grid, grid, grid );
-}
-
- ///////
-// Король
-function k(){
-context.fillStyle = '#CC66FF';
-
-context.font = grid + 'px Courier New';
-context.fillText('\u2654',  Math.floor(el.offsetX/grid) * grid +grid/2, grid + Math.floor(el.offsetY/grid) * grid, grid, grid );
-}
-
- 
-//////////
-// Ферьз
-function f(){
-context.fillStyle = '#CC66FF';
-
-context.font = grid + 'px Courier New';
-context.fillText('\u2655',  Math.floor(el.offsetX/grid) * grid +grid/2, grid + Math.floor(el.offsetY/grid) * grid, grid, grid );
-}
- 
-
-///////
-// Ладья
-function l(){
-context.fillStyle = '#CC66FF';
-
-context.font = grid + 'px Courier New';
-context.fillText('\u2656',  Math.floor(el.offsetX/grid) * grid +grid/2, grid + Math.floor(el.offsetY/grid) * grid, grid, grid );
-}
- 
-
-///////
-// Слон
-function sl(){
-context.fillStyle = '#CC66FF';
-
-context.font = grid + 'px Courier New';
-context.fillText('\u2657',  Math.floor(el.offsetX/grid) * grid +grid/2, grid + Math.floor(el.offsetY/grid) * grid, grid, grid );
-}
-
-
-
-///////
-
-// Конь
-function ko(){
-context.fillStyle = '#CC66FF';
-
-context.font = grid + 'px Courier New';
-context.fillText('\u2658', Math.floor(el.offsetX/grid) * grid +grid/2, grid + Math.floor(el.offsetY/grid) * grid, grid, grid );
-}
-
-
-// Пешка b
-function pb(){
-    if ('ontouchstart' in window || navigator.maxTouchPoints > 0 || navigator.msMaxTouchPoints > 0) {
-    context.save();
-// Сначала перемещаем контекст в нужную позицию
-context.translate(Math.floor(el.offsetX / grid) * grid + grid / 2, Math.floor(el.offsetY / grid) * grid);
-// Затем переворачиваем по оси Y
-context.scale(1, -1);
-// Теперь рисуем текст (фигура)
-context.fillStyle = '#FF6600';
-context.font = grid + 'px Courier New';
-// Обратите внимание на изменение координат Y
-context.fillText('\u265F', 0, 0, grid, grid); // здесь 0, 0
-context.restore();
-    } else {
-        context.fillStyle = '#FF6600';
-context.font = grid + 'px Courier New';
-// Обратите внимание на изменение координат Y
-context.fillText('\u265F', Math.floor(el.offsetX / grid) * grid + grid / 2, Math.floor(el.offsetY / grid) * grid + grid, grid, grid); // здесь 0, 0
-    }
-}
-
-
- ///////
-// Король
-function kb(){
-    if ('ontouchstart' in window || navigator.maxTouchPoints > 0 || navigator.msMaxTouchPoints > 0) {
-
-context.save();
-// Сначала перемещаем контекст в нужную позицию
-context.translate(Math.floor(el.offsetX / grid) * grid + grid / 2, Math.floor(el.offsetY / grid) * grid);
-// Затем переворачиваем по оси Y
-context.scale(1, -1);
-context.fillStyle = '#FF6600';
-
-context.font = grid + 'px Courier New';
-context.fillText('\u265A',  0, 0, grid, grid );
-context.restore();
-    } else{
-        context.fillStyle = '#FF6600';
-
-context.font = grid + 'px Courier New';
-context.fillText('\u265A',  Math.floor(el.offsetX / grid) * grid + grid / 2, Math.floor(el.offsetY / grid) * grid + grid, grid, grid );
-
-    }
-}
-
-
-//////////
-// Ферьз
-function fb(){
-    if ('ontouchstart' in window || navigator.maxTouchPoints > 0 || navigator.msMaxTouchPoints > 0) {
-context.save();
-// Сначала перемещаем контекст в нужную позицию
-context.translate(Math.floor(el.offsetX / grid) * grid + grid / 2, Math.floor(el.offsetY / grid) * grid);
-// Затем переворачиваем по оси Y
-context.scale(1, -1);
-context.fillStyle = '#FF6600';
-
-context.font = grid + 'px Courier New';
-context.fillText('\u265B', 0, 0, grid, grid );
-context.restore();
-} else{
-    context.fillStyle = '#FF6600';
-
-context.font = grid + 'px Courier New';
-context.fillText('\u265B', Math.floor(el.offsetX / grid) * grid + grid / 2, Math.floor(el.offsetY / grid) * grid + grid, grid, grid );
-}
-}
-
-///////
-// Ладья
-function lb(){
-    if ('ontouchstart' in window || navigator.maxTouchPoints > 0 || navigator.msMaxTouchPoints > 0) {
-context.save();
-// Сначала перемещаем контекст в нужную позицию
-context.translate(Math.floor(el.offsetX / grid) * grid + grid / 2, Math.floor(el.offsetY / grid) * grid);
-// Затем переворачиваем по оси Y
-context.scale(1, -1);
-context.fillStyle = '#FF6600';
-
-context.font = grid + 'px Courier New';
-context.fillText('\u265C',  0, 0, grid, grid);
-context.restore();
-} else{
-    context.fillStyle = '#FF6600';
-
-context.font = grid + 'px Courier New';
-context.fillText('\u265C', Math.floor(el.offsetX / grid) * grid + grid / 2, Math.floor(el.offsetY / grid) * grid + grid, grid, grid );
-}
-}
-
-
-///////
-// Слон
-function slb(){
-    if ('ontouchstart' in window || navigator.maxTouchPoints > 0 || navigator.msMaxTouchPoints > 0) {
-context.save();
-// Сначала перемещаем контекст в нужную позицию
-context.translate(Math.floor(el.offsetX / grid) * grid + grid / 2, Math.floor(el.offsetY / grid) * grid);
-// Затем переворачиваем по оси Y
-context.scale(1, -1);
-context.fillStyle = '#FF6600';
-
-context.font = grid + 'px Courier New';
-context.fillText('\u265D',  0, 0, grid, grid );
-context.restore();
-} else{
-    context.fillStyle = '#FF6600';
-
-context.font = grid + 'px Courier New';
-context.fillText('\u265D', Math.floor(el.offsetX / grid) * grid + grid / 2, Math.floor(el.offsetY / grid) * grid + grid, grid, grid );
-}
-}
-
-
-///////
-
-// Конь
-function kob(){
-    if ('ontouchstart' in window || navigator.maxTouchPoints > 0 || navigator.msMaxTouchPoints > 0) {
-context.save();
-// Сначала перемещаем контекст в нужную позицию
-context.translate(Math.floor(el.offsetX / grid) * grid + grid / 2, Math.floor(el.offsetY / grid) * grid);
-// Затем переворачиваем по оси Y
-context.scale(1, -1);
-context.fillStyle = '#FF6600';
-
-context.font = grid + 'px Courier New';
-context.fillText('\u265E',  0, 0, grid, grid );
-context.restore();
-} else{
-    context.fillStyle = '#FF6600';
-
-context.font = grid + 'px Courier New';
-context.fillText('\u265E', Math.floor(el.offsetX / grid) * grid + grid / 2, Math.floor(el.offsetY / grid) * grid + grid, grid, grid );
-}
-}
-///////
-function v2(){
-for (let i = 0; i < 8; i++){
-for (let j = 0; j < 8; j++){
-s ++; 
-if ('ontouchstart' in window || navigator.maxTouchPoints > 0 || navigator.msMaxTouchPoints > 0) {
-if (a[i][j] < 7 && a[i][j] > 0 ){
-    
-    if ((s % 2 == 0 && i % 2 == 0) || (s % 2 !== 0 && i % 2 !== 0)){ 
-            
-            context.fillStyle = '#000';
-            context.fillRect( j * grid ,  i * grid +grid*7/8, grid, grid/8);   
-        
-    } else {
-    
-        context.fillStyle = '#fff';
-    context.fillRect( j * grid ,   i * grid +grid*7/8, grid, grid/8);
-    
-    }
-    }else if(a[i][j] >= 7){
-        if ((s % 2 == 0 && i % 2 == 0) || (s % 2 !== 0 && i % 2 !== 0)){ 
-            
-            context.fillStyle = '#000';
-            context.fillRect( j * grid ,   i * grid , grid, grid/8);  
-        
-    } else {
-    
-        context.fillStyle = '#fff';
-        context.fillRect( j * grid ,   i * grid , grid, grid/8);
-    
-    } 
-    }
-} else{
-    if ((s % 2 == 0 && i % 2 == 0) || (s % 2 !== 0 && i % 2 !== 0)){ 
-            
-            context.fillStyle = '#000';
-            context.fillRect( j * grid ,   i * grid , grid, grid/8); 
-        
-    } else {
-    
-        context.fillStyle = '#fff';
-    context.fillRect( j * grid ,   i * grid , grid, grid/8);
-    
-    } 
-}
-
-}
-}
-
-}
-function v(){
-
-for (let i = 0; i < 8; i++){
-for (let j = 0; j < 8; j++){
-s ++; 
-//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-if ('ontouchstart' in window || navigator.maxTouchPoints > 0 || navigator.msMaxTouchPoints > 0) {
-
-if (a[i][j] < 7 && a[i][j] > 0 ){
-    
-    if ((s % 2 == 0 && i % 2 == 0) || (s % 2 !== 0 && i % 2 !== 0)){ 
-            
-            context.fillStyle = '#000';
-            context.fillRect( j * grid ,  i * grid +grid*7/8, grid, grid/8);   
-        
-    } else {
-    
-        context.fillStyle = '#fff';
-    context.fillRect( j * grid ,   i * grid +grid*7/8, grid, grid/8);
-    
-    }
-    }else if(a[i][j] >= 7){
-        if ((s % 2 == 0 && i % 2 == 0) || (s % 2 !== 0 && i % 2 !== 0)){ 
-            
-            context.fillStyle = '#000';
-            context.fillRect( j * grid ,   i * grid , grid, grid/8); 
-        
-    } else {
-    
-        context.fillStyle = '#fff';
-        context.fillRect( j * grid ,   i * grid , grid, grid/8);
-    
-    } 
-    }
-} else{
-    if ((s % 2 == 0 && i % 2 == 0) || (s % 2 !== 0 && i % 2 !== 0)){ 
-            
-            context.fillStyle = '#000';
-            context.fillRect( j * grid ,   i * grid , grid, grid/8); 
-        
-    } else {
-    
-        context.fillStyle = '#fff';
-        context.fillRect( j * grid ,   i * grid , grid, grid/8);
-    
-    } 
-}
-
-}
-}
-n()
-poz = a[i][j]
-pozx = i
-pozy = j
-
-if ( (a[i][j] > 0 && a[i][j] < 1 ) ||(a[i][j] > 13)){
-    
-}else{
-    
-   // shag()
-   context.fillStyle = '#20B2AA';
-   if( poz < 7 ){ 
-if ('ontouchstart' in window || navigator.maxTouchPoints > 0 || navigator.msMaxTouchPoints > 0) {
-    context.fillRect( Math.floor(el.offsetX/grid) * grid,  Math.floor(el.offsetY/grid) * grid + grid *7/8, grid, grid/8);
-} else{
-    context.fillRect( Math.floor(el.offsetX/grid) * grid,  Math.floor(el.offsetY/grid) * grid, grid, grid/8);
-}
-} else {
-    context.fillRect( Math.floor(el.offsetX/grid) * grid,  Math.floor(el.offsetY/grid) * grid, grid, grid/8);
- }
-
-
-
-
-
-}
-}
-
-
-
-function c(){
-
-for (let i = 0; i < 8; i++){
-for (let j = 0; j < 8; j++){
-
-s ++; 
-if ((s % 2 == 0 && i % 2 == 0) || (s % 2 !== 0 && i % 2 !== 0)){
-if (a[i][j]==0){
-context.clearRect( j * grid,  i * grid, grid, grid);
-context.fillStyle = '#000';
-context.fillRect( j * grid,  i * grid, grid, grid);
-}
-} else {
-if (a[i][j]==0){
-context.clearRect( j * grid,  i * grid, grid, grid);
-context.fillStyle = '#fff';
-context.fillRect( j * grid,  i * grid, grid, grid);
-}
-}
-
-}
-
-}
-s=0;
-}
-
-
-function n(){
-x = Math.floor(el.offsetX/grid);
-y = Math.floor(el.offsetY/grid);
-}
-
-
-function kill(){
-
-    v2()
-if ((Math.floor(el.offsetY/grid) % 2 == 0 && Math.floor(el.offsetX/grid) % 2 == 0) || (Math.floor(el.offsetY/grid) % 2 !== 0 && Math.floor(el.offsetX/grid) % 2 !== 0)){
-context.fillStyle = '#FFF';
-context.fillRect( Math.floor(el.offsetX/grid) * grid,  Math.floor(el.offsetY/grid) * grid, grid, grid);
-} else {
-context.fillStyle = '#000';
-context.fillRect( Math.floor(el.offsetX/grid) * grid,  Math.floor(el.offsetY/grid) * grid, grid, grid);
-}
-
-
-if (a[Math.floor(el.offsetY/grid)][Math.floor(el.offsetX/grid)] == 6 || a[Math.floor(el.offsetY/grid)][Math.floor(el.offsetX/grid)] == 12
-	 || a[Math.floor(el.offsetY/grid)][Math.floor(el.offsetX/grid)] == 5.5 || a[Math.floor(el.offsetY/grid)][Math.floor(el.offsetX/grid)] == 12.5){
-
-    if (r==0){
-        
-      r = 1
-    }else {
-      r =0
-    }
-  
-
-
-
-
- a[y][x] = 0;
- 
- 
- 
-}else{
- a[y][x] = 0;
- }
- for (let i = 0; i < 8; i++){
-for (let j = 0; j < 8; j++){
-if ((a[i][j] > 0 && a[i][j] < 1 ) ||(a[i][j] > 13) ){
-a[i][j] = 0
-}
-}
-}
- 
-}
-
-
-
- if (a[Math.floor(el.offsetY/grid)][Math.floor(el.offsetX/grid)] > 6  && r == 0 ){ 
-   
-v();
-
- n();
- } 
-if (a[Math.floor(el.offsetY/grid)][Math.floor(el.offsetX/grid)] < 7  && a[Math.floor(el.offsetY/grid)][Math.floor(el.offsetX/grid)] > 0  && r == 1 ){ 
-    
-v();
-
- n();
- } 
-
-
- //пешки
- if (poz == 7 && r == 0 && pozx !== i && pozy !== j && a[Math.floor(el.offsetY/grid)][Math.floor(el.offsetX/grid)] == 0.2 && pozx-1 == i && (pozy+1 == j || pozy-1 == j) ){
-    const fig = a[Math.floor(el.offsetY/grid)][Math.floor(el.offsetX/grid)]  
-        a[pozx][pozy]=0
-        a[Math.floor(el.offsetY/grid)][Math.floor(el.offsetX/grid)] = 7;
-    if (!isKingInCheck(korx, kory, a)) {
-
-kill()
- a[Math.floor(el.offsetY/grid)][Math.floor(el.offsetX/grid)] = 7;
-  a[Math.floor(el.offsetY/grid)+1][Math.floor(el.offsetX/grid)] = 0;
-  p();
-  n();
- 
-    r = (r + 1) % 2; // Смена хода только если игра не окончена
-    mat(); 
-} else  {
-    a[pozx][pozy]=7
-    a[Math.floor(el.offsetY/grid)][Math.floor(el.offsetX/grid)] = fig;
-}
-}
-if (poz == 1 && r == 1 && pozx !== i && pozy !== j && a[Math.floor(el.offsetY/grid)][Math.floor(el.offsetX/grid)] == 13.1  && pozx+1 == i && (pozy+1 == j || pozy-1 == j)){
-
-    const fig = a[Math.floor(el.offsetY/grid)][Math.floor(el.offsetX/grid)] 
-            a[pozx][pozy]=0
-            a[Math.floor(el.offsetY/grid)][Math.floor(el.offsetX/grid)] = 1;
-            if (!isKingInCheck(korbx, korby, a)) {
-
-kill()
- a[Math.floor(el.offsetY/grid)][Math.floor(el.offsetX/grid)] = 1;
- a[Math.floor(el.offsetY/grid)-1][Math.floor(el.offsetX/grid)] = 0;
-  pb();
-  n(); 
- 
-    r = (r + 1) % 2; // Смена хода только если игра не окончена
-    mat(); 
-} else  {
-    a[pozx][pozy]=1
-    a[Math.floor(el.offsetY/grid)][Math.floor(el.offsetX/grid)] = fig;
-}
-}
- if (poz == 7 && r == 0 && pozx !== i && pozy !== j && ( a[Math.floor(el.offsetY/grid)][Math.floor(el.offsetX/grid)] == 5.5 || 
- a[Math.floor(el.offsetY/grid)][Math.floor(el.offsetX/grid)] == 2.5 )&& pozx-1 == i ){
-
-    const fig = a[Math.floor(el.offsetY/grid)][Math.floor(el.offsetX/grid)]  
-        a[pozx][pozy]=0
-        a[Math.floor(el.offsetY/grid)][Math.floor(el.offsetX/grid)] = 7;
-    if (!isKingInCheck(korx, kory, a)) {
-
-kill()
- a[Math.floor(el.offsetY/grid)][Math.floor(el.offsetX/grid)] = 7;
-  
-  p();
-  n();
-  if (a[y][x] == 7 && y == 0){
-    
-    px = y
-    py = x
-    cho =true
-
-    onPawnPromotion()
- 
-    
-
- 
- } else { 
-
-    r = (r + 1) % 2; // Смена хода только если игра не окончена
-    mat(); 
-}
-} else  {
-    a[pozx][pozy]=7
-    a[Math.floor(el.offsetY/grid)][Math.floor(el.offsetX/grid)] = fig;
-}
-}
-if (poz == 1 && r == 1 && pozx !== i && pozy !== j && ( a[Math.floor(el.offsetY/grid)][Math.floor(el.offsetX/grid)] == 12.5 || 
-a[Math.floor(el.offsetY/grid)][Math.floor(el.offsetX/grid)] == 8.5) && pozx+1 == i){
-
-    const fig = a[Math.floor(el.offsetY/grid)][Math.floor(el.offsetX/grid)] 
-            a[pozx][pozy]=0
-            a[Math.floor(el.offsetY/grid)][Math.floor(el.offsetX/grid)] = 1;
-            if (!isKingInCheck(korbx, korby, a)) {
-
-kill()
- a[Math.floor(el.offsetY/grid)][Math.floor(el.offsetX/grid)] = 1;
- 
-  pb();
-  n(); 
-      if (a[y][x] == 1  && y == 7){
-    
-        px = y
-        py = x
-        cho =true
-
-        onPawnPromotion()
-        
-     
-
- }else { 
-    r = (r + 1) % 2; // Смена хода только если игра не окончена
-    mat(); 
-}
-} else  {
-    a[pozx][pozy]=1
-    a[Math.floor(el.offsetY/grid)][Math.floor(el.offsetX/grid)] = fig;
-}
-}
-/////
- 
-if (  poz == 7 && r == 0 && ((a[Math.floor(el.offsetY/grid)][Math.floor(el.offsetX/grid)] == 0 && Math.floor(el.offsetY/grid) == pozx-1 && Math.floor(el.offsetX/grid) == pozy)|| 
-( a[Math.floor(el.offsetY/grid)][Math.floor(el.offsetX/grid)] >0 &&a[Math.floor(el.offsetY/grid)][Math.floor(el.offsetX/grid)] <7 && Math.floor(a[Math.floor(el.offsetY/grid)][Math.floor(el.offsetX/grid)]% 1 == 0)
- && (Math.floor(el.offsetY/grid) == y-1 && Math.floor(el.offsetX/grid) == x-1 || Math.floor(el.offsetY/grid) == y-1 && Math.floor(el.offsetX/grid) == x+1)) ) ){
-
-
-    const fig = a[Math.floor(el.offsetY/grid)][Math.floor(el.offsetX/grid)]  
-        a[pozx][pozy]=0
-        a[Math.floor(el.offsetY/grid)][Math.floor(el.offsetX/grid)] = 7;
-    if (!isKingInCheck(korx, kory, a)) {
-
-kill()
- a[Math.floor(el.offsetY/grid)][Math.floor(el.offsetX/grid)] = 7;
- p();
- n();
-if (a[y][x] == 7 && y == 0){
-   
-    px = y
-    py = x
-    cho =true
-  
-    onPawnPromotion()
-
-    
-
-
-
- 
- } else { 
-
-    r = (r + 1) % 2; // Смена хода только если игра не окончена
-    mat(); 
-}
-} else  {
-    a[pozx][pozy]=7
-    a[Math.floor(el.offsetY/grid)][Math.floor(el.offsetX/grid)] = fig;
-}
-} 
-if (  poz == 7 && y == 6 && a[Math.floor(el.offsetY/grid)][Math.floor(el.offsetX/grid)] == 0 && a[Math.floor(el.offsetY/grid)+1][Math.floor(el.offsetX/grid)] == 0 
-&& Math.floor(el.offsetY/grid) == y-2 && Math.floor(el.offsetX/grid) == x  && r == 0 ){
-
-    const fig = a[Math.floor(el.offsetY/grid)][Math.floor(el.offsetX/grid)]  
-        a[pozx][pozy]=0
-        a[Math.floor(el.offsetY/grid)][Math.floor(el.offsetX/grid)] = 7;
-    if (!isKingInCheck(korx, kory, a)) {
-
-  kill()
-
- p();
- a[Math.floor(el.offsetY/grid)][Math.floor(el.offsetX/grid)] = 7;
-  a[Math.floor(el.offsetY/grid)+1][Math.floor(el.offsetX/grid)] = 13.1;
-
-    r = (r + 1) % 2; // Смена хода только если игра не окончена
-    mat(); 
-} else  {
-    a[pozx][pozy]=7
-    a[Math.floor(el.offsetY/grid)][Math.floor(el.offsetX/grid)] = fig;
-}
-} 
-
-if (  poz == 1 && r == 1 && ((a[Math.floor(el.offsetY/grid)][Math.floor(el.offsetX/grid)] == 0 && Math.floor(el.offsetY/grid) == y+1 && Math.floor(el.offsetX/grid) == x)||
- (a[Math.floor(el.offsetY/grid)][Math.floor(el.offsetX/grid)] >6  && Math.floor(a[Math.floor(el.offsetY/grid)][Math.floor(el.offsetX/grid)]% 1 == 0) 
- && (Math.floor(el.offsetY/grid) == y+1 && Math.floor(el.offsetX/grid) == x+1 ||
- Math.floor(el.offsetY/grid) == y+1 && Math.floor(el.offsetX/grid) == x-1)))  ){
-
-    const fig = a[Math.floor(el.offsetY/grid)][Math.floor(el.offsetX/grid)] 
-            a[pozx][pozy]=0
-            a[Math.floor(el.offsetY/grid)][Math.floor(el.offsetX/grid)] = 1;
-            if (!isKingInCheck(korbx, korby, a)) {
-
-kill()
- a[Math.floor(el.offsetY/grid)][Math.floor(el.offsetX/grid)] = 1;
-  pb();
-  n();
-    if (a[y][x] == 1  && y == 7){
-  
-        px = y
-        py = x
-        cho =true
-    
-        onPawnPromotion()
-    
-        
- 
- }else { 
-
-    r = (r + 1) % 2; // Смена хода только если игра не окончена
-    mat(); 
-}
-} else  {
-    a[pozx][pozy]=1
-    a[Math.floor(el.offsetY/grid)][Math.floor(el.offsetX/grid)] = fig;
-}
-}
-if ( poz == 1 && r == 1 &&  y == 1 && a[Math.floor(el.offsetY/grid)][Math.floor(el.offsetX/grid)] == 0 && a[Math.floor(el.offsetY/grid)-1][Math.floor(el.offsetX/grid)] == 0 
-&& Math.floor(el.offsetY/grid) == y+2 && Math.floor(el.offsetX/grid) == x   ){
-    
-    const fig = a[Math.floor(el.offsetY/grid)][Math.floor(el.offsetX/grid)] 
-            a[pozx][pozy]=0
-            a[Math.floor(el.offsetY/grid)][Math.floor(el.offsetX/grid)] = 1;
-            if (!isKingInCheck(korbx, korby, a)) {
-
-
- kill()
-
- pb();
- a[Math.floor(el.offsetY/grid)][Math.floor(el.offsetX/grid)] = 1;
-   a[Math.floor(el.offsetY/grid)-1][Math.floor(el.offsetX/grid)] = 0.2;
-
-    r = (r + 1) % 2; // Смена хода только если игра не окончена
-    mat(); 
-} else  {
-    a[pozx][pozy]=1
-    a[Math.floor(el.offsetY/grid)][Math.floor(el.offsetX/grid)] = fig;
-}
-}
-
-
-
-//слоны
-if (poz == 4 && r == 1 && pozx !== i && pozy !== j && Math.abs(pozx-i)===Math.abs(pozy-j) ){
-    const newKingX = pozx
-    const newKingY = pozy
-    const fig = a[Math.floor(el.offsetY/grid)][Math.floor(el.offsetX/grid)] 
-
-  if (isPathClear(newKingX, newKingY, i, j, a)) {
-            a[pozx][pozy]=0
-            a[Math.floor(el.offsetY/grid)][Math.floor(el.offsetX/grid)] = 4;
-            if (!isKingInCheck(korbx, korby, a)) {
-kill()
- a[Math.floor(el.offsetY/grid)][Math.floor(el.offsetX/grid)] = 4;
-  slb();
-  n();
-
-    r = (r + 1) % 2; // Смена хода только если игра не окончена
-    mat(); 
-} else  {
-    a[pozx][pozy]=4
-    a[Math.floor(el.offsetY/grid)][Math.floor(el.offsetX/grid)] = fig;
-}
-}
-}
-if (poz == 10 && r == 0 && pozx !== i && pozy !== j && Math.abs(pozx-i)===Math.abs(pozy-j) ){
-    const newKingX = pozx
-    const newKingY = pozy
-    const fig = a[Math.floor(el.offsetY/grid)][Math.floor(el.offsetX/grid)] 
-
-  if (isPathClear(newKingX, newKingY, i, j, a)) {
-    a[pozx][pozy]=0
-        a[Math.floor(el.offsetY/grid)][Math.floor(el.offsetX/grid)] = 10;
-    if (!isKingInCheck(korx, kory, a)) {
-kill()
- a[Math.floor(el.offsetY/grid)][Math.floor(el.offsetX/grid)] = 10;
-  sl();
-  n();
-
-    r = (r + 1) % 2; // Смена хода только если игра не окончена
-    mat(); 
-} else  {
-    a[pozx][pozy]=10
-    a[Math.floor(el.offsetY/grid)][Math.floor(el.offsetX/grid)] = fig;
-}
-}
-}
-//кони
-if (poz == 3 && r == 1 && pozx !== i && pozy !== j  && ( (pozx+1 == i && pozy+2 == j) || (pozx-1 == i && pozy+2 == j) || (pozx+1 == i && pozy-2 == j) || (pozx-1 == i && pozy-2 == j) 
-|| (pozx+2 == i && pozy+1 == j) || (pozx-2 == i && pozy+1 == j) || (pozx+2 == i && pozy-1 == j) || (pozx-2 == i && pozy-1 == j) ) ){
-    
-  
-    const fig = a[Math.floor(el.offsetY/grid)][Math.floor(el.offsetX/grid)] 
-            a[pozx][pozy]=0
-            a[Math.floor(el.offsetY/grid)][Math.floor(el.offsetX/grid)] = 3;
-            if (!isKingInCheck(korbx, korby, a)) {
-
-
-kill()
- a[Math.floor(el.offsetY/grid)][Math.floor(el.offsetX/grid)] = 3;
-  kob();
- n();
-
-    r = (r + 1) % 2; // Смена хода только если игра не окончена
-    mat(); 
-} else  {
-    a[pozx][pozy]=3
-    a[Math.floor(el.offsetY/grid)][Math.floor(el.offsetX/grid)] = fig;
-}
-}
-if (poz == 9 && r == 0 && pozx !== i && pozy !== j  && ( (pozx+1 == i && pozy+2 == j) || (pozx-1 == i && pozy+2 == j) || (pozx+1 == i && pozy-2 == j) || (pozx-1 == i && pozy-2 == j) 
-|| (pozx+2 == i && pozy+1 == j) || (pozx-2 == i && pozy+1 == j) || (pozx+2 == i && pozy-1 == j) || (pozx-2 == i && pozy-1 == j) ) ){
-
- 
-    const fig = a[Math.floor(el.offsetY/grid)][Math.floor(el.offsetX/grid)]  
-        a[pozx][pozy]=0
-        a[Math.floor(el.offsetY/grid)][Math.floor(el.offsetX/grid)] = 9;
-    if (!isKingInCheck(korx, kory, a)) {
-
-
- kill()
- a[Math.floor(el.offsetY/grid)][Math.floor(el.offsetX/grid)] = 9;
-  ko();
-  n();
-
-    r = (r + 1) % 2; // Смена хода только если игра не окончена
-    mat(); 
-} else  {
-    a[pozx][pozy]=9
-    a[Math.floor(el.offsetY/grid)][Math.floor(el.offsetX/grid)] = fig;
-}
-}
-
-
-//ладья
-if ((poz == 2 || poz == 2.5) && r == 1 && (pozx !== i && pozy == j || pozy !== j && pozx == i )){
-
-    const newKingX = pozx
-    const newKingY = pozy
-    const fig = a[Math.floor(el.offsetY/grid)][Math.floor(el.offsetX/grid)] 
-
-  if (isPathClear(newKingX, newKingY, i, j, a)) {
-            a[pozx][pozy]=0
-            a[Math.floor(el.offsetY/grid)][Math.floor(el.offsetX/grid)] = 2;
-            if (!isKingInCheck(korbx, korby, a)) {
-kill()
- a[Math.floor(el.offsetY/grid)][Math.floor(el.offsetX/grid)] = 2;
-  lb();
-  n();
-    r = (r + 1) % 2; // Смена хода только если игра не окончена
-    mat(); 
-} else  {
-    a[pozx][pozy]=2
-    a[Math.floor(el.offsetY/grid)][Math.floor(el.offsetX/grid)] = fig;
-}
-}
-}
-if ((poz == 8 || poz == 8.5) && r == 0 && (pozx !== i && pozy == j || pozy !== j && pozx == i ) ){
-
-    const newKingX = pozx
-    const newKingY = pozy
-    const fig = a[Math.floor(el.offsetY/grid)][Math.floor(el.offsetX/grid)] 
-
-  if (isPathClear(newKingX, newKingY, i, j, a)) {
-    a[pozx][pozy]=0
-        a[Math.floor(el.offsetY/grid)][Math.floor(el.offsetX/grid)] = 8;
-    if (!isKingInCheck(korx, kory, a)) {
-
-
-kill()
-
- a[Math.floor(el.offsetY/grid)][Math.floor(el.offsetX/grid)] = 8;
-  l();
-  n();
-
-    r = (r + 1) % 2; // Смена хода только если игра не окончена
-    mat(); 
-} else  {
-    a[pozx][pozy]=8
-    a[Math.floor(el.offsetY/grid)][Math.floor(el.offsetX/grid)] = fig;
-}
-}
-}
-
-
-
- 
-
-
-
-//ферьзь
-if (poz == 5 && r == 1 && ((pozx !== i  || pozy !== j  ) && (pozx == i || pozy == j  || Math.abs(pozx-i)===Math.abs(pozy-j)) ) ){
-    
-    const newKingX = pozx
-    const newKingY = pozy
-    const fig = a[Math.floor(el.offsetY/grid)][Math.floor(el.offsetX/grid)] 
-
-  
-        if (isPathClear(newKingX, newKingY, i, j, a)) {
-            a[pozx][pozy]=0
-            a[Math.floor(el.offsetY/grid)][Math.floor(el.offsetX/grid)] = 5;
-            if (!isKingInCheck(korbx, korby, a)) {
-kill()
- a[Math.floor(el.offsetY/grid)][Math.floor(el.offsetX/grid)] = 5;
- 
- 
-  fb();
-  n();
-
-    r = (r + 1) % 2; // Смена хода только если игра не окончена
-    mat(); 
-} else  {
-    a[pozx][pozy]=5
-    a[Math.floor(el.offsetY/grid)][Math.floor(el.offsetX/grid)] = fig;
-}
-} 
- 
-
-
-}
-if (poz == 11 && r == 0 && ((pozx !== i  || pozy !== j  ) && (pozx == i || pozy == j  || Math.abs(pozx-i)===Math.abs(pozy-j)) ) ){
-    
-    const newKingX = pozx
-    const newKingY = pozy
-    const fig = a[Math.floor(el.offsetY/grid)][Math.floor(el.offsetX/grid)] 
-  
-    if (isPathClear(newKingX, newKingY, i, j, a)) {
-        a[pozx][pozy]=0
-        a[Math.floor(el.offsetY/grid)][Math.floor(el.offsetX/grid)] = 11;
-    if (!isKingInCheck(korx, kory, a)) {
-        
-
-kill()
- a[Math.floor(el.offsetY/grid)][Math.floor(el.offsetX/grid)] = 11;
-  f();
-  n();
-
-    r = (r + 1) % 2; // Смена хода только если игра не окончена
-    mat(); 
-} else {
-    a[pozx][pozy]=11
-    a[Math.floor(el.offsetY/grid)][Math.floor(el.offsetX/grid)] = fig;
-  
-    }
-}
-
-
-
-
-
-}
-//король
-if ((poz == 6 || poz == 5.5) && r == 1 && (pozx+1 == Math.floor(el.offsetY/grid) && pozy+1 == Math.floor(el.offsetX/grid) || pozx+1 == Math.floor(el.offsetY/grid) && pozy == Math.floor(el.offsetX/grid)
-||pozx+1 == Math.floor(el.offsetY/grid) && pozy-1 == Math.floor(el.offsetX/grid)|| pozx == Math.floor(el.offsetY/grid) && pozy+1 == Math.floor(el.offsetX/grid)
-|| pozx == Math.floor(el.offsetY/grid) && pozy-1 == Math.floor(el.offsetX/grid) || pozx-1 == Math.floor(el.offsetY/grid) && pozy+1 == Math.floor(el.offsetX/grid) 
-|| pozx-1 == Math.floor(el.offsetY/grid) && pozy == Math.floor(el.offsetX/grid) || pozx-1 == Math.floor(el.offsetY/grid) && pozy-1 == Math.floor(el.offsetX/grid) )){
-
- // Сохраняем текущее положение короля
-
-
-    // Устанавливаем новое положение короля
-    const newKingX = Math.floor(el.offsetY / grid);
-    const newKingY = Math.floor(el.offsetX / grid);
-    a[pozx][pozy]=0
-    // Проверяем шах для короля после предполагаемого движения
-    if (!isKingInCheck(newKingX, newKingY, a)) {
-        // Если король не под шахом, разрешаем движение
-        kill();
-        a[newKingX][newKingY] = 6; // Установлю нового короля
-      korbx = newKingX
-      korby = newKingY
-        kb();
-        n();
-    r = (r + 1) % 2; // Смена хода только если игра не окончена
-    mat(); 
-    } else {  a[pozx][pozy]=6}
-}
-if ((poz == 12 || poz == 12.5) && r == 0 && (pozx+1 == Math.floor(el.offsetY/grid) && pozy+1 == Math.floor(el.offsetX/grid) || pozx+1 == Math.floor(el.offsetY/grid) && pozy == Math.floor(el.offsetX/grid)
-||pozx+1 == Math.floor(el.offsetY/grid) && pozy-1 == Math.floor(el.offsetX/grid)|| pozx == Math.floor(el.offsetY/grid) && pozy+1 == Math.floor(el.offsetX/grid)
-|| pozx == Math.floor(el.offsetY/grid) && pozy-1 == Math.floor(el.offsetX/grid) || pozx-1 == Math.floor(el.offsetY/grid) && pozy+1 == Math.floor(el.offsetX/grid) 
-|| pozx-1 == Math.floor(el.offsetY/grid) && pozy == Math.floor(el.offsetX/grid) || pozx-1 == Math.floor(el.offsetY/grid) && pozy-1 == Math.floor(el.offsetX/grid) ) ){
-
-  a[pozx][pozy]=0
-
-    // Устанавливаем новое положение короля
-    const newKingX = Math.floor(el.offsetY / grid);
-    const newKingY = Math.floor(el.offsetX / grid);
-
-    // Проверяем шах для короля после предполагаемого движения
-    if (!isKingInCheck(newKingX, newKingY, a)) {
-kill()
-
- a[newKingX][newKingY] = 12;
-korx= newKingX
-kory= newKingY
-  k();
-  n();
-    r = (r + 1) % 2; // Смена хода только если игра не окончена
-    mat(); 
-    }else { a[pozx][pozy]=12}
-}
-
-
-
-
-
-
-if (poz == 5.5 && a[0][0] == 2.5 && a[0][1] == 0 && a[0][2] == 0 && a[0][3] == 0 &&  Math.floor(el.offsetY/grid) == 0 && Math.floor(el.offsetX/grid) == 2  ){
-  
-
-    // Устанавливаем новое положение короля
-    const newKingX = Math.floor(el.offsetY / grid);
-    const newKingY = Math.floor(el.offsetX / grid);
-
-    // Проверяем шах для короля после предполагаемого движения
-    if ((!isKingInCheck(0, 3, a) && !isKingInCheck(0, 4, a) && !isKingInCheck(newKingX, newKingY, a))) {
-a[0][4] = 0
-a[0][0] = 0
-a[0][2] = 6
-a[0][3] = 2
-korbx = newKingX
-korby = newKingY
- kb();
-if ('ontouchstart' in window || navigator.maxTouchPoints > 0 || navigator.msMaxTouchPoints > 0) {
- context.save();
-// Сначала перемещаем контекст в нужную позицию
-context.translate(3 * grid + grid / 2, 0);
-// Затем переворачиваем по оси Y
-context.scale(1, -1);
-// Теперь рисуем текст (фигура)
-context.fillStyle = '#FF6600';
-context.font = grid + 'px Courier New';
-// Обратите внимание на изменение координат Y
-context.fillText('\u265C', 0, 0, grid, grid); // здесь 0, 0
-context.restore();
-}else{
-    context.fillStyle = '#FF6600';
-context.font = grid + 'px Courier New';
-// Обратите внимание на изменение координат Y
-context.fillText('\u265C', 3 * grid + grid / 2, grid, grid, grid); // здесь 0, 0
- }
-  n();
-    r = (r + 1) % 2; // Смена хода только если игра не окончена
-    mat(); 
-    }
-}
-if (poz == 5.5 && a[0][7] == 2.5 && a[0][5] == 0 && a[0][6] == 0 &&  Math.floor(el.offsetY/grid) == 0 && Math.floor(el.offsetX/grid) == 6  ){
-
-
-    // Устанавливаем новое положение короля
-    const newKingX = Math.floor(el.offsetY / grid);
-    const newKingY = Math.floor(el.offsetX / grid);
-
-    // Проверяем шах для короля после предполагаемого движения
-    if (!isKingInCheck(newKingX, newKingY, a) && !isKingInCheck(0, 4, a) && !isKingInCheck(0, 5, a)) {
-a[0][4] = 0
-a[0][7] = 0
-a[0][6] = 6
-a[0][5] = 2
-korbx = newKingX
-korby = newKingY
- kb();
-if ('ontouchstart' in window || navigator.maxTouchPoints > 0 || navigator.msMaxTouchPoints > 0) {
- context.save();
-// Сначала перемещаем контекст в нужную позицию
-context.translate(5 * grid + grid / 2, 0);
-// Затем переворачиваем по оси Y
-context.scale(1, -1);
-// Теперь рисуем текст (фигура)
-context.fillStyle = '#FF6600';
-context.font = grid + 'px Courier New';
-// Обратите внимание на изменение координат Y
-context.fillText('\u265C', 0, 0, grid, grid); // здесь 0, 0
-context.restore();
- }else{
-    context.fillStyle = '#FF6600';
-context.font = grid + 'px Courier New';
-// Обратите внимание на изменение координат Y
-context.fillText('\u265C', 5 * grid + grid / 2, grid, grid, grid); // здесь 0, 0
- }
-  n();
-    r = (r + 1) % 2; // Смена хода только если игра не окончена
-    mat(); 
-    }
-}
-
-if (poz == 12.5 && a[7][0] == 8.5 && a[7][1] == 0 && a[7][2] == 0 && a[7][3] == 0 &&  Math.floor(el.offsetY/grid) == 7 && Math.floor(el.offsetX/grid) == 2  ){
-
-
-    // Устанавливаем новое положение короля
-    const newKingX = Math.floor(el.offsetY / grid);
-    const newKingY = Math.floor(el.offsetX / grid);
-
-    // Проверяем шах для короля после предполагаемого движения
-    if (!isKingInCheck(7, 3, a) && !isKingInCheck(7, 4, a) && !isKingInCheck(newKingX, newKingY, a) ) {
-a[7][4] = 0
-a[7][0] = 0
-a[7][2] = 12
-a[7][3] = 8
-korx= newKingX
-kory= newKingY
- k();
-context.fillStyle = '#CC66FF';
-context.font = grid + 'px Courier New';
-context.fillText('\u2656',  3 * grid+grid/2, grid + 7 * grid, grid, grid);
-  n();
-    r = (r + 1) % 2; // Смена хода только если игра не окончена
-    mat(); 
-    }
-}
-if (poz == 12.5 && a[7][7] == 8.5 && a[7][5] == 0 && a[7][6] == 0 &&  Math.floor(el.offsetY/grid) == 7 && Math.floor(el.offsetX/grid) == 6  ){
- 
-
-    // Устанавливаем новое положение короля
-    const newKingX = Math.floor(el.offsetY / grid);
-    const newKingY = Math.floor(el.offsetX / grid);
-
-    // Проверяем шах для короля после предполагаемого движения
-    if (!isKingInCheck(newKingX, newKingY, a) && !isKingInCheck(7, 4, a) && !isKingInCheck(7, 5, a)) {
-a[7][4] = 0
-a[7][7] = 0
-a[7][6] = 12
-a[7][5] = 8
-korx= newKingX
-kory= newKingY
- k();
-context.fillStyle = '#CC66FF';
-context.font = grid + 'px Courier New';
-context.fillText('\u2656',  5 * grid+grid/2, grid + 7 * grid, grid, grid);
-  n();
-    r = (r + 1) % 2; // Смена хода только если игра не окончена
-    mat(); 
-    }
-}
-
-
-c();
-
-
-
-
-
-
-
-
-
-
-
-
-}
-}
-
-}
-
-function loop() {
-    rAF = requestAnimationFrame(loop);
-
-showScore()
-    if ((poz == 6 || poz == 5.5) && r == 1){
-    //v2()
-    if ('ontouchstart' in window || navigator.maxTouchPoints > 0 || navigator.msMaxTouchPoints > 0) {
-    context.fillStyle = '#20B2AA';
-
-context.fillRect( pozy * grid,  pozx * grid +grid*7/8, grid, grid/8);
-    } else {
-        context.fillStyle = '#20B2AA';
-
-context.fillRect( pozy * grid,  pozx * grid, grid, grid/8);
-    }
-} else 
-if ((poz == 12 || poz == 12.5) && r == 0){
-   // v2()
-    context.fillStyle = '#20B2AA';
-
-context.fillRect( pozy * grid,  pozx * grid, grid, grid/8);
-} else { 
-  
-    shag()
-}
-}
-rAF = requestAnimationFrame(loop);
-
-</script>
+        createGameBtn.addEventListener('click', async () => {
+            try {
+                await cleanupOldGames();
+                gameId = generateGameId();
+                playerNumber = 1;
+                initChessState();
+
+                playerName = getPlayerName();
+                player1Name = playerName;
+                player2Name = 'Ожидание...';
+
+                const gameData = {
+                    player1: playerName,
+                    player2: null,
+                    board: a,
+                    currentPlayer: 0,
+                    korx: 7,
+                    kory: 4,
+                    korbx: 0,
+                    korby: 4,
+                    status: 'waiting',
+                    createdAt: Date.now()
+                };
+
+                await set(ref(database, 'chessGames/' + gameId), gameData);
+
+                gameIdDisplay.textContent = `ID игры: ${gameId}`;
+                gameIdDisplay.style.display = 'block';
+                waitingMessage.style.display = 'block';
+                errorMessage.textContent = '';
+
+                setupGameListener();
+            } catch (error) {
+                console.error('Ошибка создания игры:', error);
+                errorMessage.textContent = 'Ошибка создания игры.';
+            }
+        });
+
+        joinGameBtn.addEventListener('click', async () => {
+            const joinGameId = gameIdInput.value.trim().toUpperCase();
+            if (!joinGameId) {
+                errorMessage.textContent = 'Введите ID игры';
+                return;
+            }
+
+            try {
+                const snapshot = await get(ref(database, 'chessGames/' + joinGameId));
+                if (!snapshot.exists()) {
+                    errorMessage.textContent = 'Игра не найдена';
+                    return;
+                }
+
+                const gameData = snapshot.val();
+                playerName = getPlayerName();
+
+                if (gameData.status === 'waiting') {
+                    gameId = joinGameId;
+                    playerNumber = 2;
+                    initChessState();
+
+                    await update(ref(database, 'chessGames/' + gameId), {
+                        player2: playerName,
+                        status: 'active'
+                    });
+
+                    gameIdDisplay.textContent = `ID игры: ${gameId}`;
+                    gameIdDisplay.style.display = 'block';
+                    waitingMessage.style.display = 'none';
+                    errorMessage.textContent = '';
+
+                    setupGameListener();
+                } else if (gameData.status === 'active' || gameData.status === 'finished') {
+                    if (gameData.player1 === playerName || gameData.player2 === playerName) {
+                        gameId = joinGameId;
+                        playerNumber = (gameData.player1 === playerName) ? 1 : 2;
+                        initChessState();
+
+                        if (gameData.board) a = normalizeChessBoard(gameData.board);
+                        r = (typeof gameData.currentPlayer === 'number') ? gameData.currentPlayer : 0;
+                        korx = (typeof gameData.korx === 'number') ? gameData.korx : 7;
+                        kory = (typeof gameData.kory === 'number') ? gameData.kory : 4;
+                        korbx = (typeof gameData.korbx === 'number') ? gameData.korbx : 0;
+                        korby = (typeof gameData.korby === 'number') ? gameData.korby : 4;
+                        player1Name = gameData.player1 || 'Игрок 1';
+                        player2Name = gameData.player2 || 'Игрок 2';
+
+                        gameIdDisplay.textContent = `ID игры: ${gameId}`;
+                        gameIdDisplay.style.display = 'block';
+                        waitingMessage.style.display = 'none';
+                        errorMessage.textContent = '';
+
+                        showGameScreen();
+                        setupGameListener();
+                        updateGameUI();
+
+                        if (gameData.status === 'finished' && gameData.winnerMessage) {
+                            gameOver = true;
+                            showGameOver(gameData.winnerMessage);
+                        }
+                    } else {
+                        errorMessage.textContent = 'Вы не являетесь участником этой игры';
+                    }
+                } else {
+                    errorMessage.textContent = 'Игра недоступна';
+                }
+            } catch (error) {
+                console.error('Ошибка присоединения к игре:', error);
+                errorMessage.textContent = 'Ошибка присоединения к игре.';
+            }
+        });
+
+        function resetGame() {
+            if (unsubscribeGame) {
+                unsubscribeGame();
+                unsubscribeGame = null;
+            }
+            if (gameRef && gameMode === 'online') {
+                remove(gameRef).catch(() => {});
+            }
+
+            gameId = null;
+            playerNumber = null;
+            gameRef = null;
+            gameMode = null;
+            isMakingMove = false;
+            initChessState();
+
+            gameIdDisplay.style.display = 'none';
+            waitingMessage.style.display = 'none';
+            errorMessage.textContent = '';
+            player1Info.classList.remove('current-player');
+            player2Info.classList.remove('current-player');
+            showModeSelection();
+        }
+
+        localModeBtn.addEventListener('click', () => {
+            gameMode = 'local';
+            playerNumber = 1;
+            initLocalGame();
+        });
+
+        onlineModeBtn.addEventListener('click', () => {
+            gameMode = 'online';
+            showOnlineSetup();
+        });
+
+        backBtn.addEventListener('click', () => {
+            if (gameMode === 'online' && !canvas.classList.contains('hidden')) {
+                if (unsubscribeGame) {
+                    unsubscribeGame();
+                    unsubscribeGame = null;
+                }
+                hideGameScreen();
+                showOnlineSetup();
+            } else {
+                resetGame();
+            }
+        });
+
+        window.addEventListener('resize', () => {
+            if (!canvas.classList.contains('hidden')) {
+                computeGrid();
+                redrawBoard();
+                if (cho) updateButtonSizes();
+            }
+        });
+
+        window.onload = () => {
+            showModeSelection();
+            cleanupOldGames();
+        };
+    </script>
 </body>
 </html>
