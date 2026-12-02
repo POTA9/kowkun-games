@@ -161,7 +161,7 @@
                 9: '#000'
             };
 
-            context.globalAlpha = 0.4;
+            context.globalAlpha = 0.35;
             for (let i = 1; i <= w; i++) {
                 for (let j = 1; j <= h; j++) {
                     const value = a[i][j];
@@ -173,7 +173,7 @@
                     }
                 }
             }
-            context.globalAlpha = 1;
+            context.globalAlpha = 0.45;
         }
 
         function gd() {
@@ -224,6 +224,7 @@
                         if (value === 9) {
                             showGameOver();
                             gg();
+                            
                         } else if (colors[value]) {
                             context.fillStyle = colors[value];
                             context.fillText(value, (i - 0.5) * grid, (j - 0.5) * grid);
