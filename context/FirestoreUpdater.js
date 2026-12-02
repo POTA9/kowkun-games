@@ -14,7 +14,7 @@ const FirestoreUpdater = () => {
 
         if (docSnap.exists()) {
           const data = docSnap.data();
-          const keys = ['s', 't', 'record', 'sud', 'login'];
+          const keys = ['s', 't', 'record', 'sud', 'score2048', 'login'];
 
           keys.forEach((key) => {
             const value = data[key];

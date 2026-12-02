@@ -55,6 +55,7 @@ export default function AuthPage() {
           localStorage.setItem('sud', userData.sud || '');
           localStorage.setItem('t', userData.t || '');
           localStorage.setItem('record', userData.record || '');
+          localStorage.setItem('score2048', userData.score2048 || '');
           localStorage.setItem('login', userData.login || '');
         }
       } else {

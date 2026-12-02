@@ -7,10 +7,10 @@ import { user } from '@/pages/firebase';
 import { useAuth } from '@/context/AuthContext';
 
 export default function Records() {
-  const [records, setRecords] = useState([[], [], [], []]);
+  const [records, setRecords] = useState([[], [], [], [], []]);
   const [loading, setLoading] = useState(true);
-  const tableTitles = ['record', 's', 't', 'sud'];
-  const tableItems = ['Тетрис', 'Змейка', 'Четыре масти', 'Судоку'];
+  const tableTitles = ['t', 'score2048', 'sud', 'record', 's'];
+  const tableItems = ['Четыре масти', '2048', 'Судоку', 'Тетрис', 'Змейка'];
   const currentUserLogin = useAuth();
 
   useEffect(() => {
@@ -23,16 +23,17 @@ export default function Records() {
         allRecords.push({ id: doc.id, ...doc.data() });
       });
 
-      const tableRecords = [[], [], [], []];
+      const tableRecords = [[], [], [], [], []];
       allRecords.forEach((record) => {
-        if (record.record > 0) tableRecords[0].push(record);
-        if (record.s > 0) tableRecords[1].push(record);
-        if (record.t > 0) tableRecords[2].push(record);
-        if (record.sud > 0) tableRecords[3].push(record);
+        if (record.t > 0) tableRecords[0].push(record);
+        if (record.score2048 > 0) tableRecords[1].push(record);
+        if (record.sud > 0) tableRecords[2].push(record);
+        if (record.record > 0) tableRecords[3].push(record);
+        if (record.s > 0) tableRecords[4].push(record);
       });
 
       const sortedRecords = tableRecords.map((table, index) => {
-        if (index === 3) {
+        if (index === 2) {
           return table.sort((a, b) => (a.sud || 0) - (b.sud || 0));
         } else {
           return table.sort((a, b) => (b[tableTitles[index]] || 0) - (a[tableTitles[index]] || 0));
@@ -47,7 +48,6 @@ export default function Records() {
     fetchRecords();
   }, []);
 
-  // Полностраничная загрузка
   if (loading) {
     return (
       <div className={styles.fullscreenLoading}>
@@ -74,13 +74,13 @@ export default function Records() {
 
   const renderCrown = (table) => {
     if (!currentUserLogin || table.length === 0) return '';
-    
+
     const currentUserLoginName = currentUserLogin.email.split('@')[0].toLowerCase();
     const firstPlaceUser = table[0];
-    
-    const hasCurrentUserFirstPlace = firstPlaceUser && 
+
+    const hasCurrentUserFirstPlace = firstPlaceUser &&
       firstPlaceUser.login?.toLowerCase() === currentUserLoginName;
-    
+
     return hasCurrentUserFirstPlace ? <span className={styles.crown}> 👑</span> : '';
   };
 
@@ -90,8 +90,8 @@ export default function Records() {
         <div className={styles.rec}>
           {records.map((table, tableIndex) => (
             table.length > 0 && (
-              <div 
-                key={tableIndex} 
+              <div
+                key={tableIndex}
                 className={styles.table}
                 style={getAnimationDelay(tableIndex)}
               >
@@ -109,12 +109,12 @@ export default function Records() {
                   </thead>
                   <tbody className={styles.tableBody}>
                     {table.map((record, positionIndex) => {
-                      const isCurrentUser = currentUserLogin && 
+                      const isCurrentUser = currentUserLogin &&
                         record.login?.toLowerCase() === currentUserLogin.email.split('@')[0].toLowerCase();
-                      
+
                       return (
-                        <tr 
-                          key={record.id} 
+                        <tr
+                          key={record.id}
                           className={`${styles.tableRow} ${isCurrentUser ? styles.currentUser : ''}`}
                         >
                           <td className={`${styles.tableCell} ${styles.positionCell}`}>
@@ -122,7 +122,7 @@ export default function Records() {
                           </td>
                           <td className={styles.tableCell}>{record.login}</td>
                           <td className={styles.tableCell}>
-                            {tableIndex === 3 ? formatTime(record.sud) : record[tableTitles[tableIndex]]}
+                            {tableIndex === 2 ? formatTime(record.sud) : record[tableTitles[tableIndex]]}
                           </td>
                         </tr>
                       );
@@ -132,7 +132,7 @@ export default function Records() {
               </div>
             )
           ))}
-          
+
           {records.every(table => table.length === 0) && (
             <div className={styles.noRecords}>
               <h2>Пока нет рекордов</h2>

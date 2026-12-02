@@ -72,6 +72,7 @@ export default function Regi() {
         localStorage.sud = '';
         localStorage.t = '';
         localStorage.record = '';
+        localStorage.score2048 = ''; 
 
         const userData = {
           uid: uid,
@@ -79,7 +80,8 @@ export default function Regi() {
           s: localStorage.s,
           sud: localStorage.sud,
           t: localStorage.t,
-          record: localStorage.record
+          record: localStorage.record,
+          score2048: localStorage.score2048
         };
         localStorage.login = formData.login;
 
