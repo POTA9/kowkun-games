@@ -2,7 +2,7 @@
 import MainLayout from '@/layouts/MainLayout';
 import styles from './Records.module.sass';
 import { useEffect, useState } from 'react';
-import { collection, getDocs } from 'firebase/firestore';
+import { collection, onSnapshot } from 'firebase/firestore';
 import { user } from '@/pages/firebase';
 import { useAuth } from '@/context/AuthContext';
 
@@ -14,38 +14,44 @@ export default function Records() {
   const currentUserLogin = useAuth();
 
   useEffect(() => {
-    const fetchRecords = async () => {
-      const recordsCollection = collection(user, 'user');
-      const snapshot = await getDocs(recordsCollection);
-      const allRecords = [];
+    const recordsCollection = collection(user, 'user');
 
-      snapshot.forEach((doc) => {
-        allRecords.push({ id: doc.id, ...doc.data() });
-      });
+    const unsubscribe = onSnapshot(
+      recordsCollection,
+      (snapshot) => {
+        const allRecords = [];
+        snapshot.forEach((doc) => {
+          allRecords.push({ id: doc.id, ...doc.data() });
+        });
 
-      const tableRecords = [[], [], [], [], []];
-      allRecords.forEach((record) => {
-        if (record.t > 0) tableRecords[0].push(record);
-        if (record.score2048 > 0) tableRecords[1].push(record);
-        if (record.sud > 0) tableRecords[2].push(record);
-        if (record.record > 0) tableRecords[3].push(record);
-        if (record.s > 0) tableRecords[4].push(record);
-      });
+        const tableRecords = [[], [], [], [], []];
+        allRecords.forEach((record) => {
+          if (record.t > 0) tableRecords[0].push(record);
+          if (record.score2048 > 0) tableRecords[1].push(record);
+          if (record.sud > 0) tableRecords[2].push(record);
+          if (record.record > 0) tableRecords[3].push(record);
+          if (record.s > 0) tableRecords[4].push(record);
+        });
 
-      const sortedRecords = tableRecords.map((table, index) => {
-        if (index === 2) {
-          return table.sort((a, b) => (a.sud || 0) - (b.sud || 0));
-        } else {
-          return table.sort((a, b) => (b[tableTitles[index]] || 0) - (a[tableTitles[index]] || 0));
-        }
-      });
+        const sortedRecords = tableRecords.map((table, index) => {
+          if (index === 2) {
+            return table.sort((a, b) => (a.sud || 0) - (b.sud || 0));
+          } else {
+            return table.sort((a, b) => (b[tableTitles[index]] || 0) - (a[tableTitles[index]] || 0));
+          }
+        });
 
-      const limitedRecords = sortedRecords.map(table => table.slice(0, 5));
-      setRecords(limitedRecords);
-      setLoading(false);
-    };
+        const limitedRecords = sortedRecords.map(table => table.slice(0, 5));
+        setRecords(limitedRecords);
+        setLoading(false);
+      },
+      (error) => {
+        console.error('Ошибка подписки на рекорды:', error);
+        setLoading(false);
+      }
+    );
 
-    fetchRecords();
+    return () => unsubscribe();
   }, []);
 
   if (loading) {
