@@ -749,7 +749,7 @@ async function cleanupOldGames() {
             // Удаляем старые комнаты
             for (const id of toDelete) {
                 await remove(ref(database, 'checkersGames/' + id));
-                console.log(`Удалена старая комната: ${id}`);
+                
             }
         }
     } catch (error) {
@@ -1052,7 +1052,7 @@ function updateGameState(gameData) {
             
             try {
                 await update(gameRef, updates);
-                console.log('Игра сохранена в Firebase');
+                
             } catch (error) {
                 console.error('Ошибка сохранения игры:', error);
             }
@@ -1253,7 +1253,7 @@ function initGame() {
                     row: move.row,
                     col: move.col
                 }));
-                console.log('Обязательные ходы найдены:', piecesWithMoves.length);
+                
             } else {
                 // Иначе показываем все шашки, которые могут ходить
                 for (let row = 0; row < 8; row++) {
@@ -1267,13 +1267,10 @@ function initGame() {
                         }
                     }
                 }
-                console.log('Обычные ходы найдены:', piecesWithMoves.length);
+                
             }
             
-            // Отладочная информация
-            if (piecesWithMoves.length === 0) {
-                console.log('Нет доступных ходов для текущего игрока');
-            }
+
         }
         async function saveWinner(winner) {
     if (!gameRef) return;

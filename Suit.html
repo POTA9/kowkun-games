@@ -238,7 +238,7 @@
                     context.fillText('♥ ', i * grid + grid / 3, canvas.height - ((2 * grid) - grid / 4));
                     context.font = grid / 8 + 'px monospace';
                     context.fillStyle = '#dc143c';
-                    context.fillText('Здоровье', i * grid + grid / 2, canvas.height - ((2 * grid) - grid));
+                    context.fillText('Хил', i * grid + grid / 2, canvas.height - ((2 * grid) - grid));
                     context.font = grid / 6 + 'px monospace';
                     context.fillText(Math.ceil(((a[i + n] - 1) % 9 + 6) * bost1), i * grid + grid / 2, canvas.height - grid / 2);
                 } else if (Math.floor((a[i + n] - 1) / 9) == 1) {
@@ -353,7 +353,7 @@ context.fillText('---', canvas.width - grid, grid);
                 context.fillText('Чума', canvas.width - 2 * grid + grid, 3 / 2 * grid + grid / 4 + grid / 8);
                 context.font = grid / 6 + 'px monospace';
                 context.textAlign = 'left';
-                context.fillText('x1.5 Здоровье', canvas.width - 2 * grid + grid / 4, 3 / 2 * grid + grid / 2 + grid / 6);
+                context.fillText('x1.5 Хил', canvas.width - 2 * grid + grid / 4, 3 / 2 * grid + grid / 2 + grid / 6);
                 context.fillStyle = '#dc143c';
                 context.fillText('x0.9 Урон', canvas.width - 2 * grid + grid / 4, 3 / 2 * grid + grid / 2 + grid / 6 * 2);
                 context.fillStyle = '#000';
@@ -373,7 +373,7 @@ context.fillText('---', canvas.width - grid, grid);
                 context.fillStyle = '#dc143c';
                 context.fillText('x2 Докуп', canvas.width - 2 * grid + grid / 4, 3 / 2 * grid + grid / 2 + grid / 6 * 3);
                 context.fillStyle = '#000';
-                context.fillText('x' + bost1 + ' Здоровье', canvas.width - 2 * grid + grid / 4, 3 / 2 * grid + grid / 2 + grid / 6 * 4);
+                context.fillText('x' + bost1 + ' Хил', canvas.width - 2 * grid + grid / 4, 3 / 2 * grid + grid / 2 + grid / 6 * 4);
                 context.fillText('x' + bost2 + ' Урон', canvas.width - 2 * grid + grid / 4, 3 / 2 * grid + grid / 2 + grid / 6 * 5);
             } else if (bost == 3) {
                 context.textAlign = 'center';
@@ -436,7 +436,7 @@ context.fillText('---', canvas.width - grid, grid);
 
             context.font = grid / 6 + 'px monospace';
             context.textAlign = 'left';
-            context.fillText('x1.5 Здоровье', grid + grid / 4, grid + grid / 2 + grid / 6);
+            context.fillText('x1.5 Хил', grid + grid / 4, grid + grid / 2 + grid / 6);
             context.fillText('x1.5 Золото', 5 / 2 * grid + grid / 4, grid + grid / 2 + grid / 6);
             context.fillText('+50 Золото', 5 / 2 * grid + grid / 4, grid + grid / 2 + grid / 6 * 2);
 
@@ -448,7 +448,7 @@ context.fillText('---', canvas.width - grid, grid);
             context.fillStyle = '#000';
             context.fillText('Босс +', grid + grid / 4, grid + grid / 2 + grid / 6 * 3);
             context.fillText('hp↓↑Урон', grid + grid / 4, 5 / 2 * grid + grid / 2 + grid / 6 * 2);
-            context.fillText('x(?) Здоровье', 5 / 2 * grid + grid / 4, grid + grid / 2 + grid / 6 * 4);
+            context.fillText('x(?) Хил', 5 / 2 * grid + grid / 4, grid + grid / 2 + grid / 6 * 4);
             context.fillText('x(?) Урон', 5 / 2 * grid + grid / 4, grid + grid / 2 + grid / 6 * 5);
             context.fillText('Классика', 5 / 2 * grid + grid / 4, 5 / 2 * grid + grid / 2 + grid / 6);
 
