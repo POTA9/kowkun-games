@@ -1,8 +1,17 @@
+<!DOCTYPE html>
 <html>
 <head>
 <meta charset="Utf-8">
  <link rel="icon" type="image/png" href="/kowkun-games/favicon.png?v=2" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<style>
+  html, body {
+    background: #000000;
+  }
+</style>
+<script>
+  document.documentElement.style.visibility = 'hidden';
+</script>
 <script type="module" src="./auth-guard.js"></script>
 	<title>Лабиринт ДЯТЛОВА</title>
 <style>
@@ -1666,8 +1675,8 @@ function showScore(){
     context.fillStyle = 'white';
     context.font = grid + 'px Courier New';
 
-    context.fillText('Room: ' + q, canvas.width - grid * 9, grid * 1);
-    context.fillText('Moves: ' + r, canvas.width - grid * 9, grid * 2);
+    context.fillText('Этаж: ' + q, canvas.width - grid * 9, grid * 1);
+    context.fillText('Ходы: ' + r, canvas.width - grid * 9, grid * 2);
 
     // Показываем чей ход в онлайн режиме
     if (gameMode === 'online') {
@@ -1679,16 +1688,16 @@ function showScore(){
         
         // Показываем бонус для всех в онлайн-режиме
         if (c == 0){
-            context.fillText('Bonus: ' + '+' + g, canvas.width - grid * 9, grid * 4);
+            context.fillText('Ходы +' + g, canvas.width - grid * 9, grid * 4);
         } else if (c == 1) {
-            context.fillText('Bonus: visible', canvas.width - grid * 9, grid * 4);
+            context.fillText('Выход виден', canvas.width - grid * 9, grid * 4);
         }
     } else {
         // Локальный режим
         if (c == 0){
-            context.fillText('Bonus: ' + '+' + g, canvas.width - grid * 9, grid * 4);
+            context.fillText('Ходы +' + g, canvas.width - grid * 9, grid * 4);
         } else if (c == 1) {
-            context.fillText('Bonus: visible', canvas.width - grid * 9, grid * 4);
+            context.fillText('Выход виден', canvas.width - grid * 9, grid * 4);
         }
     }
 }

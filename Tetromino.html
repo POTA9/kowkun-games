@@ -3,7 +3,15 @@
 <head>
     <meta charset="utf-8">
     <link rel="icon" type="image/png" href="/kowkun-games/favicon.png?v=2" />
-    <script type="module" src="./auth-guard.js"></script>
+    <style>
+  html, body {
+    background: #000000;
+  }
+</style>
+<script>
+  document.documentElement.style.visibility = 'hidden';
+</script>
+<script type="module" src="./auth-guard.js"></script>
     <title>Тетрис</title>
     <style>
         html,
@@ -350,7 +358,7 @@
             context.font = grid + 'px monospace';
             context.textAlign = 'center';
             context.textBaseline = 'middle';
-            context.fillText('PAUSE', canvas.width / 2, canvas.height / 2);
+            context.fillText('ПАУЗА', canvas.width / 2, canvas.height / 2);
         }
 
         function showScore() {
@@ -359,9 +367,9 @@
             context.font = grid / 2 + 'px monospace';
             context.textAlign = 'center';
             context.textBaseline = 'middle';
-            context.fillText('level: ' + level, grid * 2, grid * 1 / 2);
-            context.fillText('score: ' + score, grid * 2, grid);
-            context.fillText('record: ' + record, grid * 8, grid * 1 / 2);
+            context.fillText('Уровень: ' + level, grid * 2, grid * 1 / 2);
+            context.fillText('Очки: ' + score, grid * 2, grid);
+            context.fillText('Рекорд: ' + record, grid * 8, grid * 1 / 2);
 
             if ('ontouchstart' in window || navigator.maxTouchPoints > 0 || navigator.msMaxTouchPoints > 0) {
                 context.fillStyle = '#aaa';
