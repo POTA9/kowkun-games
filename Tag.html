@@ -56,7 +56,7 @@ function isSolvable(board, width, height) {
   for (var i = 1; i <= height; i++) {
     for (var j = 1; j <= width; j++) {
       if (board[i][j] === 0) {
-        blankRow = i;
+        blankRow = height - i + 1;
       } else {
         linear.push(board[i][j]);
       }
