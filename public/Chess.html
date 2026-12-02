@@ -47,7 +47,7 @@
             display: flex;
             flex-direction: column;
             align-items: center;
-            gap: clamp(20px, 5vw, 30px);
+            gap: clamp(18px, 4vw, 26px);
             width: 100%;
             padding: clamp(15px, 4vw, 25px);
         }
@@ -57,10 +57,52 @@
             font-weight: 300;
             color: white;
             text-align: center;
-            margin-bottom: clamp(5px, 2vw, 10px);
+            margin-bottom: clamp(2px, 1vw, 6px);
             text-shadow: 0 0 20px rgba(255, 255, 255, 0.3);
             letter-spacing: clamp(1px, 0.5vw, 2px);
             line-height: 1.2;
+        }
+
+        /* Переключатель варианта шахмат */
+        .variant-selector {
+            display: flex;
+            gap: 10px;
+            background: rgba(255, 255, 255, 0.05);
+            padding: 6px;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .variant-btn {
+            padding: clamp(8px, 2vw, 10px) clamp(14px, 3vw, 20px);
+            border: none;
+            border-radius: 8px;
+            background: transparent;
+            color: rgba(255, 255, 255, 0.7);
+            font-size: clamp(0.85rem, 3.2vw, 1rem);
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.25s ease;
+        }
+
+        .variant-btn:hover {
+            color: #fff;
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        .variant-btn.active {
+            background: linear-gradient(135deg, #668aff, #00aeff);
+            color: #fff;
+            box-shadow: 0 0 14px rgba(102, 138, 255, 0.45);
+        }
+
+        .variant-badge {
+            font-size: clamp(0.78rem, 2.8vw, 0.9rem);
+            color: rgba(255, 255, 255, 0.65);
+            text-align: center;
+            margin-top: -8px;
         }
 
         .mode-options {
@@ -357,6 +399,13 @@
         <!-- Экран выбора режима игры -->
         <div class="mode-selection" id="modeSelection">
             <h2 class="mode-title">Шахматы</h2>
+
+            <div class="variant-selector">
+                <button class="variant-btn active" id="variantClassic">Классические</button>
+                <button class="variant-btn" id="variantFischer">Шахматы Фишера</button>
+            </div>
+            <div class="variant-badge" id="variantHint">Стандартная расстановка фигур</div>
+
             <div class="mode-options">
                 <div class="mode-option" id="localMode">
                     <div class="mode-icon">👥</div>
@@ -373,7 +422,7 @@
 
         <!-- Экран настройки онлайн игры -->
         <div class="online-setup hidden" id="onlineSetup">
-            <h2 class="online-title">Онлайн игра</h2>
+            <h2 class="online-title" id="onlineTitle">Онлайн игра</h2>
             <div class="game-controls">
                 <button class="btn" id="createGame">Создать игру</button>
                 <button class="btn secondary" id="joinGame">Присоединиться</button>
@@ -391,11 +440,11 @@
         <div class="game-info hidden" id="gameInfo">
             <div class="player-info" id="player1-info">
                 <div class="player-color player1-color"></div>
-                <span>Белые</span>
+                <span>Фиолетовые</span>
             </div>
             <div class="player-info" id="player2-info">
                 <div class="player-color player2-color"></div>
-                <span>Черные</span>
+                <span>Оранжевые</span>
             </div>
         </div>
 
@@ -434,9 +483,13 @@
         const context = canvas.getContext('2d');
         const modeSelection = document.getElementById('modeSelection');
         const onlineSetup = document.getElementById('onlineSetup');
+        const onlineTitle = document.getElementById('onlineTitle');
         const gameInfo = document.getElementById('gameInfo');
         const statusMessage = document.getElementById('statusMessage');
         const backBtn = document.getElementById('backBtn');
+        const variantClassicBtn = document.getElementById('variantClassic');
+        const variantFischerBtn = document.getElementById('variantFischer');
+        const variantHint = document.getElementById('variantHint');
         const localModeBtn = document.getElementById('localMode');
         const onlineModeBtn = document.getElementById('onlineMode');
         const createGameBtn = document.getElementById('createGame');
@@ -448,7 +501,6 @@
         const player1Info = document.getElementById('player1-info');
         const player2Info = document.getElementById('player2-info');
 
-        // Безопасное получение имени игрока
         function getPlayerName() {
             try {
                 return localStorage.getItem('login') || 'Анонимный игрок';
@@ -459,15 +511,16 @@
 
         let playerName = getPlayerName();
 
-        // Состояние онлайна
-        let gameMode = null; // 'local' или 'online'
+        // Состояние онлайна и режима
+        let chessVariant = 'classic'; // 'classic' | 'fischer'
+        let gameMode = null; // 'local' | 'online'
         let gameId = null;
         let playerNumber = null; // 1 = Белые (r = 0), 2 = Черные (r = 1)
         let gameRef = null;
         let unsubscribeGame = null;
         let isMakingMove = false;
-        let player1Name = 'Белые';
-        let player2Name = 'Черные';
+        let player1Name = 'Фиолетовые';
+        let player2Name = 'Оранжевые';
 
         // Состояние шахматной игры
         let grid = 60;
@@ -482,7 +535,56 @@
         let poz = 0;
         let pozx = -1, pozy = -1;
         let x = 10, y = 10;
-        let rAF = null;
+
+        function setVariant(variant) {
+            chessVariant = variant;
+            variantClassicBtn.classList.toggle('active', variant === 'classic');
+            variantFischerBtn.classList.toggle('active', variant === 'fischer');
+            variantHint.textContent = variant === 'fischer'
+                ? 'Случайная расстановка фигур'
+                : 'Стандартная расстановка фигур';
+            onlineTitle.textContent = variant === 'fischer'
+                ? 'Онлайн игра — Шахматы Фишера'
+                : 'Онлайн игра';
+        }
+
+        variantClassicBtn.addEventListener('click', () => setVariant('classic'));
+        variantFischerBtn.addEventListener('click', () => setVariant('fischer'));
+
+        // Генерация корректной расстановки Шахмат Фишера (960)
+        function generateChess960BackRank() {
+            const rank = Array(8).fill(null);
+
+            // 1. Разнопольные слоны (чётная и нечётная клетки)
+            const evenCols = [0, 2, 4, 6];
+            const oddCols = [1, 3, 5, 7];
+            const bishop1 = evenCols[Math.floor(Math.random() * evenCols.length)];
+            const bishop2 = oddCols[Math.floor(Math.random() * oddCols.length)];
+            rank[bishop1] = 'B';
+            rank[bishop2] = 'B';
+
+            // 2. Свободные 6 клеток: ставим ферзя
+            const getEmpty = () => rank.map((v, idx) => v === null ? idx : -1).filter(idx => idx !== -1);
+            let empty = getEmpty();
+            const queenCol = empty[Math.floor(Math.random() * empty.length)];
+            rank[queenCol] = 'Q';
+
+            // 3. Свободные 5 клеток: ставим двух коней
+            empty = getEmpty();
+            const n1Idx = Math.floor(Math.random() * empty.length);
+            rank[empty[n1Idx]] = 'N';
+            empty = getEmpty();
+            const n2Idx = Math.floor(Math.random() * empty.length);
+            rank[empty[n2Idx]] = 'N';
+
+            // 4. Оставшиеся 3 клетки по порядку: Ладья — Король — Ладья
+            empty = getEmpty();
+            rank[empty[0]] = 'R';
+            rank[empty[1]] = 'K';
+            rank[empty[2]] = 'R';
+
+            return { rank, kingCol: empty[1] };
+        }
 
         function computeGrid() {
             const maxW = document.documentElement.clientWidth - 24;
@@ -502,22 +604,38 @@
             return 'ontouchstart' in window || navigator.maxTouchPoints > 0 || navigator.msMaxTouchPoints > 0;
         }
 
-        function createInitialBoard() {
+        function createInitialBoard(variant = 'classic') {
+            let blackRow;
+            let whiteRow;
+            let kingCol = 4;
+
+            if (variant === 'fischer') {
+                const { rank, kingCol: kCol } = generateChess960BackRank();
+                kingCol = kCol;
+                const blackMap = { R: 2.5, N: 3, B: 4, Q: 5, K: 5.5 };
+                const whiteMap = { R: 8.5, N: 9, B: 10, Q: 11, K: 12.5 };
+                blackRow = rank.map(p => blackMap[p]);
+                whiteRow = rank.map(p => whiteMap[p]);
+            } else {
+                blackRow = [2.5, 3, 4, 5, 5.5, 4, 3, 2.5];
+                whiteRow = [8.5, 9, 10, 11, 12.5, 10, 9, 8.5];
+            }
+
             const board = [];
             for (let row = 0; row < 8; row++) {
                 if (row === 0) {
-                    board.push([2.5, 3, 4, 5, 5.5, 4, 3, 2.5]);
+                    board.push(blackRow);
                 } else if (row === 1) {
                     board.push(Array(8).fill(1));
                 } else if (row === 6) {
                     board.push(Array(8).fill(7));
                 } else if (row === 7) {
-                    board.push([8.5, 9, 10, 11, 12.5, 10, 9, 8.5]);
+                    board.push(whiteRow);
                 } else {
                     board.push(Array(8).fill(0));
                 }
             }
-            return board;
+            return { board, kingCol };
         }
 
         function normalizeChessBoard(fbBoard) {
@@ -552,6 +670,88 @@
                 case 12.5: return { symbol: '\u2654', color: '#CC66FF', isBlack: false };
                 default: return null;
             }
+        }
+
+        // Универсальная проверка возможности рокировки (работает и для классики, и для Фишера)
+        function getLegalCastlingOptions(playerColor, board) {
+            const homeRow = playerColor === 0 ? 7 : 0;
+            const unmovedKing = playerColor === 0 ? 12.5 : 5.5;
+            const unmovedRook = playerColor === 0 ? 8.5 : 2.5;
+            const kingCol = playerColor === 0 ? kory : korby;
+            const kingRow = playerColor === 0 ? korx : korbx;
+
+            if (kingRow !== homeRow || board[homeRow][kingCol] !== unmovedKing) {
+                return [];
+            }
+
+            const options = [];
+            for (let rookCol = 0; rookCol < 8; rookCol++) {
+                if (board[homeRow][rookCol] !== unmovedRook) continue;
+
+                const isQueenside = rookCol < kingCol;
+                const kingTarget = isQueenside ? 2 : 6;
+                const rookTarget = isQueenside ? 3 : 5;
+
+                // 1. Все клетки между королём, ладьёй и их целевыми позициями должны быть пусты (кроме самих короля и ладьи)
+                const minCol = Math.min(kingCol, kingTarget, rookCol, rookTarget);
+                const maxCol = Math.max(kingCol, kingTarget, rookCol, rookTarget);
+                let pathClear = true;
+                for (let col = minCol; col <= maxCol; col++) {
+                    if (col !== kingCol && col !== rookCol && board[homeRow][col] !== 0) {
+                        pathClear = false;
+                        break;
+                    }
+                }
+                if (!pathClear) continue;
+
+                // 2. Король не под шахом и не проходит / не встаёт на битое поле
+                const checkMin = Math.min(kingCol, kingTarget);
+                const checkMax = Math.max(kingCol, kingTarget);
+                let safe = true;
+                for (let col = checkMin; col <= checkMax; col++) {
+                    const tempBoard = board.map(row => [...row]);
+                    tempBoard[homeRow][kingCol] = 0;
+                    tempBoard[homeRow][col] = unmovedKing;
+                    if (isKingInCheckForPlayer(homeRow, col, tempBoard, playerColor)) {
+                        safe = false;
+                        break;
+                    }
+                }
+                if (!safe) continue;
+
+                options.push({
+                    homeRow,
+                    kingCol,
+                    rookCol,
+                    kingTarget,
+                    rookTarget,
+                    isQueenside
+                });
+            }
+
+            return options;
+        }
+
+        function executeCastling(option) {
+            const { homeRow, kingCol, rookCol, kingTarget, rookTarget } = option;
+            const movedKing = r === 0 ? 12 : 6;
+            const movedRook = r === 0 ? 8 : 2;
+
+            a[homeRow][kingCol] = 0;
+            a[homeRow][rookCol] = 0;
+            a[homeRow][kingTarget] = movedKing;
+            a[homeRow][rookTarget] = movedRook;
+
+            if (r === 0) {
+                korx = homeRow;
+                kory = kingTarget;
+            } else {
+                korbx = homeRow;
+                korby = kingTarget;
+            }
+
+            clearEnPassantMarkers();
+            finalizeMove(false);
         }
 
         function redrawBoard() {
@@ -606,7 +806,17 @@
                     const cx = mVisCol * grid + grid / 2;
                     const cy = mVisRow * grid + grid / 2;
 
-                    if (m.capture) {
+                    if (m.castling) {
+                        context.save();
+                        context.strokeStyle = 'rgba(0, 174, 255, 0.95)';
+                        context.lineWidth = Math.max(2, grid * 0.08);
+                        context.shadowColor = '#00aeff';
+                        context.shadowBlur = 10;
+                        context.beginPath();
+                        context.arc(cx, cy, grid * 0.42, 0, Math.PI * 2);
+                        context.stroke();
+                        context.restore();
+                    } else if (m.capture) {
                         context.save();
                         context.strokeStyle = 'rgba(0, 255, 136, 0.9)';
                         context.lineWidth = Math.max(2, grid * 0.08);
@@ -629,7 +839,6 @@
                 }
             }
 
-            // Подсветка шаха
             shag();
             showScore();
         }
@@ -696,24 +905,16 @@
                 }
             }
 
-            // Рокировка
-            if (piece === 5.5 && r === 1) {
-                if (a[0][0] === 2.5 && a[0][1] === 0 && a[0][2] === 0 && a[0][3] === 0 &&
-                    !isKingInCheck(0, 3, a) && !isKingInCheck(0, 4, a) && !isKingInCheck(0, 2, a)) {
-                    moves.push({ row: 0, col: 2, capture: false });
-                }
-                if (a[0][7] === 2.5 && a[0][5] === 0 && a[0][6] === 0 &&
-                    !isKingInCheck(0, 6, a) && !isKingInCheck(0, 4, a) && !isKingInCheck(0, 5, a)) {
-                    moves.push({ row: 0, col: 6, capture: false });
-                }
-            } else if (piece === 12.5 && r === 0) {
-                if (a[7][0] === 8.5 && a[7][1] === 0 && a[7][2] === 0 && a[7][3] === 0 &&
-                    !isKingInCheck(7, 3, a) && !isKingInCheck(7, 4, a) && !isKingInCheck(7, 2, a)) {
-                    moves.push({ row: 7, col: 2, capture: false });
-                }
-                if (a[7][7] === 8.5 && a[7][5] === 0 && a[7][6] === 0 &&
-                    !isKingInCheck(7, 6, a) && !isKingInCheck(7, 4, a) && !isKingInCheck(7, 5, a)) {
-                    moves.push({ row: 7, col: 6, capture: false });
+            // Рокировка (Классика и Фишер)
+            if ((piece === 5.5 && r === 1) || (piece === 12.5 && r === 0)) {
+                const castlingOptions = getLegalCastlingOptions(currentPlayer, a);
+                for (const opt of castlingOptions) {
+                    // Клик по ладье всегда работает для рокировки (особенно важно в Фишере)
+                    moves.push({ row: opt.homeRow, col: opt.rookCol, capture: false, castling: true });
+                    // Для удобства и классики также подсвечиваем целевую клетку короля, если она свободна и не совпадает с обычным шагом
+                    if (Math.abs(opt.kingTarget - opt.kingCol) > 1 && opt.kingTarget !== opt.rookCol) {
+                        moves.push({ row: opt.homeRow, col: opt.kingTarget, capture: false, castling: true });
+                    }
                 }
             }
 
@@ -748,7 +949,6 @@
             }
         }
 
-        // Проверка правил шахмат
         function isPathClear(fromX, fromY, toX, toY, board) {
             if (fromX === toX) {
                 const step = (toY > fromY) ? 1 : -1;
@@ -781,7 +981,7 @@
             const targetPiece = board[toX][toY];
 
             switch (piece) {
-                case 1: // Черная пешка
+                case 1:
                     if (fromX + 1 === toX && Math.abs(fromY - toY) === 1) {
                         return targetPiece !== 0 && targetPiece >= 7 && targetPiece <= 12.5;
                     }
@@ -792,7 +992,7 @@
                         }
                     }
                     break;
-                case 7: // Белая пешка
+                case 7:
                     if (fromX - 1 === toX && Math.abs(fromY - toY) === 1) {
                         return targetPiece !== 0 && targetPiece >= 1 && targetPiece <= 6;
                     }
@@ -827,8 +1027,8 @@
             return false;
         }
 
-        function isKingInCheck(kingX, kingY, board) {
-            const enemyPieces = (r === 0)
+        function isKingInCheckForPlayer(kingX, kingY, board, playerColor) {
+            const enemyPieces = (playerColor === 0)
                 ? [1, 2, 3, 4, 5, 6, 5.5, 2.5]
                 : [7, 8, 9, 10, 11, 12, 12.5, 8.5];
 
@@ -844,6 +1044,10 @@
                 }
             }
             return false;
+        }
+
+        function isKingInCheck(kingX, kingY, board) {
+            return isKingInCheckForPlayer(kingX, kingY, board, r);
         }
 
         function canMoveWithoutCheck(fromX, fromY, toX, toY, board, currentPlayer, kingX, kingY) {
@@ -1071,7 +1275,6 @@
             document.body.appendChild(gameOverModal);
         }
 
-        // Модальное окно превращения пешки
         function updateButtonSizes() {
             const buttons = document.querySelectorAll('.modal-content button');
             buttons.forEach(button => {
@@ -1129,7 +1332,6 @@
         document.getElementById('btnB').addEventListener('click', () => promotePawn('B'));
         document.getElementById('btnN').addEventListener('click', () => promotePawn('N'));
 
-        // Логика клика по доске
         function finalizeMove(startPromotion = false) {
             poz = 0;
             pozx = -1;
@@ -1166,6 +1368,27 @@
             const flipped = isBoardFlipped();
             const i = flipped ? 7 - visRow : visRow;
             const j = flipped ? 7 - visCol : visCol;
+
+            // Если уже выбран неходивший король — проверяем рокировку (клик по ладье или по целевой клетке)
+            if ((poz === 12.5 && r === 0) || (poz === 5.5 && r === 1)) {
+                const castlingOptions = getLegalCastlingOptions(r, a);
+                const clickedRookOption = castlingOptions.find(opt => i === opt.homeRow && j === opt.rookCol);
+                if (clickedRookOption) {
+                    executeCastling(clickedRookOption);
+                    return;
+                }
+
+                const clickedTargetOption = castlingOptions.find(opt =>
+                    i === opt.homeRow &&
+                    j === opt.kingTarget &&
+                    Math.abs(opt.kingTarget - opt.kingCol) > 1 &&
+                    opt.kingTarget !== opt.rookCol
+                );
+                if (clickedTargetOption) {
+                    executeCastling(clickedTargetOption);
+                    return;
+                }
+            }
 
             // Выбор своей фигуры
             if (a[i][j] > 6 && a[i][j] <= 12.5 && r === 0) {
@@ -1429,7 +1652,7 @@
                 return;
             }
 
-            // Короли
+            // Короли (обычный шаг на 1 клетку)
             if ((poz === 6 || poz === 5.5) && r === 1 && (pozx !== i || pozy !== j) && Math.abs(pozx - i) <= 1 && Math.abs(pozy - j) <= 1) {
                 const fig = a[i][j];
                 a[pozx][pozy] = 0;
@@ -1457,46 +1680,6 @@
                 } else {
                     a[pozx][pozy] = poz;
                     a[i][j] = fig;
-                }
-                return;
-            }
-
-            // Рокировка черных (длинная и короткая)
-            if (poz === 5.5 && r === 1 && a[0][0] === 2.5 && a[0][1] === 0 && a[0][2] === 0 && a[0][3] === 0 && i === 0 && j === 2) {
-                if (!isKingInCheck(0, 3, a) && !isKingInCheck(0, 4, a) && !isKingInCheck(0, 2, a)) {
-                    a[0][4] = 0; a[0][0] = 0; a[0][2] = 6; a[0][3] = 2;
-                    korbx = 0; korby = 2;
-                    clearEnPassantMarkers();
-                    finalizeMove(false);
-                }
-                return;
-            }
-            if (poz === 5.5 && r === 1 && a[0][7] === 2.5 && a[0][5] === 0 && a[0][6] === 0 && i === 0 && j === 6) {
-                if (!isKingInCheck(0, 6, a) && !isKingInCheck(0, 4, a) && !isKingInCheck(0, 5, a)) {
-                    a[0][4] = 0; a[0][7] = 0; a[0][6] = 6; a[0][5] = 2;
-                    korbx = 0; korby = 6;
-                    clearEnPassantMarkers();
-                    finalizeMove(false);
-                }
-                return;
-            }
-
-            // Рокировка белых (длинная и короткая)
-            if (poz === 12.5 && r === 0 && a[7][0] === 8.5 && a[7][1] === 0 && a[7][2] === 0 && a[7][3] === 0 && i === 7 && j === 2) {
-                if (!isKingInCheck(7, 3, a) && !isKingInCheck(7, 4, a) && !isKingInCheck(7, 2, a)) {
-                    a[7][4] = 0; a[7][0] = 0; a[7][2] = 12; a[7][3] = 8;
-                    korx = 7; kory = 2;
-                    clearEnPassantMarkers();
-                    finalizeMove(false);
-                }
-                return;
-            }
-            if (poz === 12.5 && r === 0 && a[7][7] === 8.5 && a[7][5] === 0 && a[7][6] === 0 && i === 7 && j === 6) {
-                if (!isKingInCheck(7, 6, a) && !isKingInCheck(7, 4, a) && !isKingInCheck(7, 5, a)) {
-                    a[7][4] = 0; a[7][7] = 0; a[7][6] = 12; a[7][5] = 8;
-                    korx = 7; kory = 6;
-                    clearEnPassantMarkers();
-                    finalizeMove(false);
                 }
                 return;
             }
@@ -1541,38 +1724,40 @@
         function updateGameUI() {
             player1Info.classList.toggle('current-player', r === 0);
             player2Info.classList.toggle('current-player', r === 1);
+            const variantLabel = chessVariant === 'fischer' ? ' [Фишер]' : '';
 
             if (gameMode === 'local') {
-                player1Info.querySelector('span').textContent = 'Белые';
-                player2Info.querySelector('span').textContent = 'Черные';
+                player1Info.querySelector('span').textContent = 'Фиолетовые';
+                player2Info.querySelector('span').textContent = 'Оранжевые';
                 if (!gameOver) {
-                    statusMessage.textContent = (r === 0) ? 'Ход белых (фиолетовые)' : 'Ход черных (оранжевые)';
+                    statusMessage.textContent = (r === 0 ? 'Ход фиолетовые' : 'Ход оранжевые') + variantLabel;
                     statusMessage.style.color = (r === 0) ? '#CC66FF' : '#FF6600';
                 }
             } else if (gameMode === 'online') {
-                player1Info.querySelector('span').textContent = player1Name + ' (Белые)';
-                player2Info.querySelector('span').textContent = player2Name + ' (Черные)';
+                player1Info.querySelector('span').textContent = player1Name + ' (Фиолетовые)';
+                player2Info.querySelector('span').textContent = player2Name + ' (Оранжевые)';
                 if (!gameOver) {
                     const myColor = (playerNumber === 1) ? 0 : 1;
                     if (r === myColor) {
-                        statusMessage.textContent = 'Ваш ход';
+                        statusMessage.textContent = 'Ваш ход' + variantLabel;
                         statusMessage.style.color = '#00ff88';
                     } else {
-                        statusMessage.textContent = 'Ход противника';
+                        statusMessage.textContent = 'Ход противника' + variantLabel;
                         statusMessage.style.color = '#ff4757';
                     }
                 }
             }
         }
 
-        function initChessState() {
-            a = createInitialBoard();
-            r = 0; // В шахматах всегда первыми ходят белые
+        function initChessState(variant = chessVariant) {
+            const { board, kingCol } = createInitialBoard(variant);
+            a = board;
+            r = 0;
             gameOver = false;
             cho = false;
             px = 0; py = 0;
-            korx = 7; kory = 4;
-            korbx = 0; korby = 4;
+            korx = 7; kory = kingCol;
+            korbx = 0; korby = kingCol;
             poz = 0;
             pozx = -1; pozy = -1;
             const existingModal = document.getElementById('gameOverModal');
@@ -1581,14 +1766,13 @@
         }
 
         function initLocalGame() {
-            initChessState();
-            player1Name = 'Белые';
-            player2Name = 'Черные';
+            initChessState(chessVariant);
+            player1Name = 'Фиолетовые';
+            player2Name = 'Оранжевые';
             showGameScreen();
             updateGameUI();
         }
 
-        // Firebase онлайн логика (ветка chessGames)
         function generateGameId() {
             return Math.random().toString(36).substring(2, 8).toUpperCase();
         }
@@ -1655,6 +1839,9 @@
                 const gameData = snapshot.val();
                 if (!gameData) return;
 
+                if (gameData.variant) {
+                    setVariant(gameData.variant);
+                }
                 if (gameData.board) {
                     a = normalizeChessBoard(gameData.board);
                 }
@@ -1700,21 +1887,22 @@
                 await cleanupOldGames();
                 gameId = generateGameId();
                 playerNumber = 1;
-                initChessState();
+                initChessState(chessVariant);
 
                 playerName = getPlayerName();
                 player1Name = playerName;
                 player2Name = 'Ожидание...';
 
                 const gameData = {
+                    variant: chessVariant,
                     player1: playerName,
                     player2: null,
                     board: a,
                     currentPlayer: 0,
-                    korx: 7,
-                    kory: 4,
-                    korbx: 0,
-                    korby: 4,
+                    korx,
+                    kory,
+                    korbx,
+                    korby,
                     status: 'waiting',
                     createdAt: Date.now()
                 };
@@ -1749,11 +1937,14 @@
 
                 const gameData = snapshot.val();
                 playerName = getPlayerName();
+                if (gameData.variant) {
+                    setVariant(gameData.variant);
+                }
 
                 if (gameData.status === 'waiting') {
                     gameId = joinGameId;
                     playerNumber = 2;
-                    initChessState();
+                    initChessState(gameData.variant || 'classic');
 
                     await update(ref(database, 'chessGames/' + gameId), {
                         player2: playerName,
@@ -1770,7 +1961,7 @@
                     if (gameData.player1 === playerName || gameData.player2 === playerName) {
                         gameId = joinGameId;
                         playerNumber = (gameData.player1 === playerName) ? 1 : 2;
-                        initChessState();
+                        initChessState(gameData.variant || 'classic');
 
                         if (gameData.board) a = normalizeChessBoard(gameData.board);
                         r = (typeof gameData.currentPlayer === 'number') ? gameData.currentPlayer : 0;
@@ -1820,7 +2011,7 @@
             gameRef = null;
             gameMode = null;
             isMakingMove = false;
-            initChessState();
+            initChessState(chessVariant);
 
             gameIdDisplay.style.display = 'none';
             waitingMessage.style.display = 'none';
@@ -1863,6 +2054,7 @@
         });
 
         window.onload = () => {
+            setVariant('classic');
             showModeSelection();
             cleanupOldGames();
         };
