@@ -1,271 +1,354 @@
-<html>
+<!DOCTYPE html>
+<html lang="ru">
 <head>
-<meta charset="utf-8">
-<link rel="icon" type="image/png" href="/kowkun-games/favicon.png" sizes="32x32" />
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <link rel="icon" type="image/png" href="/kowkun-games/favicon.png?v=2" />
     <style>
-  html, body {
-    background: #000000;
-  }
-</style>
-<script>
-  document.documentElement.style.visibility = 'hidden';
-</script>
-<script type="module" src="./auth-guard.js"></script>
-<title>Пятнашки</title>
-<style>
-html, body {
-  height: 100%;
-  margin: 0;
-  
-}
-body {
-  background: black;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  touch-action: none;
-}
-canvas {
-  border: 1px solid white;
-}
-</style>
+        html, body {
+            background: #000000;
+        }
+    </style>
+    <script>
+        document.documentElement.style.visibility = 'hidden';
+    </script>
+    <script type="module" src="./auth-guard.js"></script>
+    <title>Пятнашки</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+        html, body {
+            height: 100%;
+            margin: 0;
+        }
+        body {
+            background: black;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            touch-action: none;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        canvas {
+            border: 1px solid white;
+            display: none;
+        }
+        .mode-modal {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.92);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            padding: 20px;
+        }
+        .mode-card {
+            background: #141418;
+            border: 1px solid rgba(224, 255, 255, 0.25);
+            border-radius: 16px;
+            padding: 28px 24px;
+            max-width: 360px;
+            width: 100%;
+            text-align: center;
+            color: #fff;
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.7);
+        }
+        .mode-card h2 {
+            margin: 0 0 10px;
+            font-size: clamp(1.4rem, 6vw, 1.7rem);
+            font-weight: 600;
+            color: #e0ffff;
+        }
+        .mode-card p {
+            margin: 0 0 22px;
+            font-size: clamp(0.9rem, 3.8vw, 1rem);
+            color: rgba(255, 255, 255, 0.7);
+        }
+        .mode-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .mode-btn {
+            padding: 14px 18px;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.05rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.15s ease, box-shadow 0.2s ease;
+        }
+        .mode-btn:active {
+            transform: scale(0.98);
+        }
+        .mode-btn.normal {
+            background: #e0ffff;
+            color: #4b239c;
+        }
+        .mode-btn.hard {
+            background: linear-gradient(135deg, #FF66FF, #9966FF);
+            color: #ffffff;
+        }
+    </style>
 </head>
 <body>
+    <div id="modeModal" class="mode-modal">
+        <div class="mode-card">
+            <h2>Пятнашки</h2>
+            <p>Выберите режим сборки</p>
+            <div class="mode-buttons">
+                <button class="mode-btn normal" id="normalModeBtn">По порядку</button>
+                <button class="mode-btn hard" id="hardModeBtn">Случайный порядок</button>
+            </div>
+        </div>
+    </div>
 
-<canvas id="game"></canvas>
+    <canvas id="game"></canvas>
 
-<script>
-var canvas = document.getElementById('game');
-var context = canvas.getContext('2d');
+    <script>
+        const canvas = document.getElementById('game');
+        const context = canvas.getContext('2d');
+        const modeModal = document.getElementById('modeModal');
+        const normalModeBtn = document.getElementById('normalModeBtn');
+        const hardModeBtn = document.getElementById('hardModeBtn');
 
-var grid = 150;
+        // Учитываем отступы по 16px с каждой стороны
+        const clientW = document.documentElement.clientWidth - 32;
+        const clientH = document.documentElement.clientHeight - 32;
+        const grid = Math.max(55, Math.min(150, Math.floor(Math.min(clientW, clientH) / 4)));
 
-function getRandomInt(min, max) {
-  return Math.floor(Math.random() * (max - min)) + min;
-}
+        const w = Math.floor(clientW / grid);
+        const h = Math.floor(clientH / grid);
+        const p = w * h;
 
-// Функция для подсчета инверсий
-function countInversions(arr) {
-  var inv = 0;
-  for (var i = 0; i < arr.length; i++) {
-    for (var j = i + 1; j < arr.length; j++) {
-      if (arr[i] && arr[j] && arr[i] > arr[j]) {
-        inv++;
-      }
-    }
-  }
-  return inv;
-}
+        const dpr = Math.min(window.devicePixelRatio || 1, 3);
+        const boardW = w * grid;
+        const boardH = h * grid;
+        canvas.width = boardW * dpr;
+        canvas.height = boardH * dpr;
+        canvas.style.width = boardW + 'px';
+        canvas.style.height = boardH + 'px';
+        context.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-// Функция проверки разрешимости
-function isSolvable(board, width, height) {
-  var linear = [];
-  var blankRow;
-  for (var i = 1; i <= height; i++) {
-    for (var j = 1; j <= width; j++) {
-      if (board[i][j] === 0) {
-        blankRow = height - i + 1;
-      } else {
-        linear.push(board[i][j]);
-      }
-    }
-  }
-  var inv = countInversions(linear);
-  if (width % 2 === 1) {
-    return inv % 2 === 0;
-  } else {
-    return (inv + blankRow) % 2 === 1;
-  }
-}
-
-// Перемешивание массива
-function shuffleArray(array) {
-  for (let i = array.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [array[i], array[j]] = [array[j], array[i]];
-  }
-}
-
-// Создание решаемой начальной позиции
-function createSolvableInitial(width, height) {
-  var arr = [];
-  for (let i = 0; i < height + 2; i++) {
-    let row = [];
-    for (let j = 0; j < width + 2; j++) {
-      if (i === 0 || j === 0 || i === height + 1 || j === width + 1) {
-        row.push(-1);
-      } else {
-        row.push(0);
-      }
-    }
-    arr.push(row);
-  }
-
-  var numbers = [];
-  for (let i = 1; i <= width * height - 1; i++) {
-    numbers.push(i);
-  }
-
-  do {
-    var shuffled = [...numbers];
-    shuffleArray(shuffled);
-    var idx = 0;
-    for (let i = 1; i <= height; i++) {
-      for (let j = 1; j <= width; j++) {
-        if (i === height && j === width) {
-          arr[i][j] = 0;
-        } else {
-          arr[i][j] = shuffled[idx++];
+        function countInversions(arr) {
+            let inv = 0;
+            for (let i = 0; i < arr.length; i++) {
+                for (let j = i + 1; j < arr.length; j++) {
+                    if (arr[i] && arr[j] && arr[i] > arr[j]) {
+                        inv++;
+                    }
+                }
+            }
+            return inv;
         }
-      }
-    }
-  } while (!isSolvable(arr, width, height));
 
-  return arr;
-}
+        function isSolvable(board, width, height) {
+            const linear = [];
+            let blankRow = 1;
+            for (let i = 1; i <= height; i++) {
+                for (let j = 1; j <= width; j++) {
+                    if (board[i][j] === 0) {
+                        blankRow = height - i + 1;
+                    } else {
+                        linear.push(board[i][j]);
+                    }
+                }
+            }
+            const inv = countInversions(linear);
+            if (width % 2 === 1) {
+                return inv % 2 === 0;
+            } else {
+                return (inv + blankRow) % 2 === 1;
+            }
+        }
 
-var k = 0;
-var w = Math.floor(document.documentElement.clientWidth / grid);
-var h = Math.floor(document.documentElement.clientHeight / grid);
-var p = w * h;
-var t = 0;
-canvas.width = w * grid;
-canvas.height = h * grid;
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+        }
 
-var a = [];
-var b = [];
+        function createSolvableInitial(width, height) {
+            const arr = [];
+            for (let i = 0; i < height + 2; i++) {
+                const row = [];
+                for (let j = 0; j < width + 2; j++) {
+                    if (i === 0 || j === 0 || i === height + 1 || j === width + 1) {
+                        row.push(-1);
+                    } else {
+                        row.push(0);
+                    }
+                }
+                arr.push(row);
+            }
 
-var data = confirm("Hardmode?");
+            const numbers = [];
+            for (let i = 1; i <= width * height - 1; i++) {
+                numbers.push(i);
+            }
 
-if (!data) {
-  // Лёгкий режим - решаемая случайная расстановка
-  a = createSolvableInitial(w, h);
-  
-  // Целевое состояние
-  k = 0;
-  for (let i = 0; i < h + 2; i++) {
-    let row = [];
-    for (let j = 0; j < w + 2; j++) {
-      if (i === h && j === w) {
-        row.push(0);
-      } else if (i === 0 || j === 0 || i === h + 1 || j === w + 1) {
-        row.push(-1);
-      } else {
-        k++;
-        row.push(k);
-      }
-    }
-    b.push(row);
-  }
-} else {
-  // Хардмод - две решаемые случайные расстановки
-  a = createSolvableInitial(w, h);
-  b = createSolvableInitial(w, h);
-}
+            do {
+                const shuffled = [...numbers];
+                shuffleArray(shuffled);
+                let idx = 0;
+                for (let i = 1; i <= height; i++) {
+                    for (let j = 1; j <= width; j++) {
+                        if (i === height && j === width) {
+                            arr[i][j] = 0;
+                        } else {
+                            arr[i][j] = shuffled[idx++];
+                        }
+                    }
+                }
+            } while (!isSolvable(arr, width, height));
 
-// Отрисовка начального состояния
-for (let i = 1; i <= h; i++) {
-  for (let j = 1; j <= w; j++) {
-    if (a[i][j] > 0) {
-      context.fillStyle = '#e0ffff';
-      context.fillRect((j - 1) * grid, (i - 1) * grid, grid - 1, grid - 1);
-      context.font = grid / 2 + 'px monospace';
-      context.textAlign = 'center';
-      context.textBaseline = 'middle';
-      context.fillStyle = '#9966FF';
-      context.fillText(a[i][j], (j - 0.5) * grid, (i - 0.5) * grid);
-    }
-  }
-}
+            return arr;
+        }
 
-var win = false;
-function showWin() {
-  cancelAnimationFrame(rAF);
-  win = true;
-  context.fillStyle = 'black';
-  context.globalAlpha = 0.75;
-  context.fillRect(0, canvas.height / 2 - grid, canvas.width, grid * 2);
-  context.globalAlpha = 1;
-  context.fillStyle = 'white';
-  context.font = grid + 'px monospace';
-  context.textAlign = 'center';
-  context.textBaseline = 'middle';
-  context.fillText('WIN!', canvas.width / 2, canvas.height / 2);
-}
+        let a = [];
+        let b = [];
+        let win = false;
+        let gameStarted = false;
+        let rAF = null;
 
-function checkWin() {
-  t = 0;
-  for (let i = 1; i <= h; i++) {
-    for (let j = 1; j <= w; j++) {
-      if (a[i][j] === b[i][j]) {
-        t++;
-      }
-    }
-  }
-  if (t === p) {
-    showWin();
-  }
-}
+        function startGame(isHardMode) {
+            modeModal.style.display = 'none';
+            canvas.style.display = 'block';
+            context.clearRect(0, 0, boardW, boardH);
 
-function gameLoop() {
- 
-  rAF = requestAnimationFrame(gameLoop);
-  // Подсвечиваем правильно стоящие фишки
-  for (let i = 1; i <= h; i++) {
-    for (let j = 1; j <= w; j++) {
-      if (a[i][j] > 0 && a[i][j] === b[i][j]) {
-        context.fillStyle = '#FF66FF';
-        context.fillRect((j - 1) * grid, (i - 1) * grid, grid - 1, grid - 1);
-        context.font = grid / 2 + 'px monospace';
-        context.textAlign = 'center';
-        context.textBaseline = 'middle';
-        context.fillStyle = '#FFFFFF';
-        context.fillText(a[i][j], (j - 0.5) * grid, (i - 0.5) * grid);
-      }
-    }
-  }
-  checkWin();
-}
+            win = false;
+            gameStarted = true;
+            a = createSolvableInitial(w, h);
+            b = [];
 
-document.onclick = (el) => {
-  if (win) return;
+            if (!isHardMode) {
+                let k = 0;
+                for (let i = 0; i < h + 2; i++) {
+                    const row = [];
+                    for (let j = 0; j < w + 2; j++) {
+                        if (i === h && j === w) {
+                            row.push(0);
+                        } else if (i === 0 || j === 0 || i === h + 1 || j === w + 1) {
+                            row.push(-1);
+                        } else {
+                            k++;
+                            row.push(k);
+                        }
+                    }
+                    b.push(row);
+                }
+            } else {
+                b = createSolvableInitial(w, h);
+            }
 
-  let j = Math.floor(el.offsetX / grid) + 1;
-  let i = Math.floor(el.offsetY / grid) + 1;
+            for (let i = 1; i <= h; i++) {
+                for (let j = 1; j <= w; j++) {
+                    if (a[i][j] > 0) {
+                        context.fillStyle = '#e0ffff';
+                        context.fillRect((j - 1) * grid, (i - 1) * grid, grid - 1, grid - 1);
+                        context.font = grid / 2 + 'px monospace';
+                        context.textAlign = 'center';
+                        context.textBaseline = 'middle';
+                        context.fillStyle = '#9966FF';
+                        context.fillText(a[i][j], (j - 0.5) * grid, (i - 0.5) * grid);
+                    }
+                }
+            }
 
-  if (a[i][j] <= 0) return;
+            rAF = requestAnimationFrame(gameLoop);
+        }
 
-  // Проверяем соседние клетки на пустоту и двигаем
-  if (a[i - 1][j] === 0) {
-    moveTile(i, j, i - 1, j);
-  } else if (a[i + 1][j] === 0) {
-    moveTile(i, j, i + 1, j);
-  } else if (a[i][j - 1] === 0) {
-    moveTile(i, j, i, j - 1);
-  } else if (a[i][j + 1] === 0) {
-    moveTile(i, j, i, j + 1);
-  }
-};
+        normalModeBtn.addEventListener('click', () => startGame(false));
+        hardModeBtn.addEventListener('click', () => startGame(true));
 
-function moveTile(fromI, fromJ, toI, toJ) {
-  // Очищаем старую позицию
-  context.fillStyle = '#000';
-  context.fillRect((fromJ - 1) * grid, (fromI - 1) * grid, grid - 1, grid - 1);
-  // Рисуем плитку на новой позиции
-  context.fillStyle = '#e0ffff';
-  context.fillRect((toJ - 1) * grid, (toI - 1) * grid, grid - 1, grid - 1);
-  context.font = grid / 2 + 'px monospace';
-  context.textAlign = 'center';
-  context.textBaseline = 'middle';
-  context.fillStyle = '#9966FF';
-  context.fillText(a[fromI][fromJ], (toJ - 0.5) * grid, (toI - 0.5) * grid);
+        function showWin() {
+            cancelAnimationFrame(rAF);
+            win = true;
+            context.fillStyle = 'black';
+            context.globalAlpha = 0.75;
+            context.fillRect(0, boardH / 2 - grid, boardW, grid * 2);
+            context.globalAlpha = 1;
+            context.fillStyle = 'white';
+            context.font = grid + 'px monospace';
+            context.textAlign = 'center';
+            context.textBaseline = 'middle';
+            context.fillText('WIN!', boardW / 2, boardH / 2);
+        }
 
-  // Обновляем массив
-  a[toI][toJ] = a[fromI][fromJ];
-  a[fromI][fromJ] = 0;
-}
+        function checkWin() {
+            let t = 0;
+            for (let i = 1; i <= h; i++) {
+                for (let j = 1; j <= w; j++) {
+                    if (a[i][j] === b[i][j]) {
+                        t++;
+                    }
+                }
+            }
+            if (t === p) {
+                showWin();
+            }
+        }
 
-var rAF = requestAnimationFrame(gameLoop);
-</script>
+        function gameLoop() {
+            if (win) return;
+            rAF = requestAnimationFrame(gameLoop);
+
+            for (let i = 1; i <= h; i++) {
+                for (let j = 1; j <= w; j++) {
+                    if (a[i][j] > 0 && a[i][j] === b[i][j]) {
+                        context.fillStyle = '#FF66FF';
+                        context.fillRect((j - 1) * grid, (i - 1) * grid, grid - 1, grid - 1);
+                        context.font = grid / 2 + 'px monospace';
+                        context.textAlign = 'center';
+                        context.textBaseline = 'middle';
+                        context.fillStyle = '#FFFFFF';
+                        context.fillText(a[i][j], (j - 0.5) * grid, (i - 0.5) * grid);
+                    }
+                }
+            }
+            checkWin();
+        }
+
+        function moveTile(fromI, fromJ, toI, toJ) {
+            context.fillStyle = '#000';
+            context.fillRect((fromJ - 1) * grid, (fromI - 1) * grid, grid - 1, grid - 1);
+            context.fillStyle = '#e0ffff';
+            context.fillRect((toJ - 1) * grid, (toI - 1) * grid, grid - 1, grid - 1);
+            context.font = grid / 2 + 'px monospace';
+            context.textAlign = 'center';
+            context.textBaseline = 'middle';
+            context.fillStyle = '#9966FF';
+            context.fillText(a[fromI][fromJ], (toJ - 0.5) * grid, (toI - 0.5) * grid);
+
+            a[toI][toJ] = a[fromI][fromJ];
+            a[fromI][fromJ] = 0;
+        }
+
+        canvas.addEventListener('click', (el) => {
+            if (!gameStarted || win) return;
+
+            const j = Math.floor(el.offsetX / grid) + 1;
+            const i = Math.floor(el.offsetY / grid) + 1;
+            if (i < 1 || i > h || j < 1 || j > w) return;
+            if (a[i][j] <= 0) return;
+
+            if (a[i - 1][j] === 0) {
+                moveTile(i, j, i - 1, j);
+            } else if (a[i + 1][j] === 0) {
+                moveTile(i, j, i + 1, j);
+            } else if (a[i][j - 1] === 0) {
+                moveTile(i, j, i, j - 1);
+            } else if (a[i][j + 1] === 0) {
+                moveTile(i, j, i, j + 1);
+            }
+        });
+    </script>
 </body>
 </html>
