@@ -331,13 +331,41 @@
 
             tetromino = getNextTetromino();
             if (!isValidMove(tetromino.matrix, tetromino.row, tetromino.col)) {
-    return showGameOver();
-}
+                return showGameOver();
+            }
+        }
+
+        function drawBoard() {
+            context.clearRect(0, 0, canvas.width, canvas.height);
+
+            for (let row = 0; row < 20; row++) {
+                for (let col = 0; col < 10; col++) {
+                    if (playfild[row][col]) {
+                        const name = playfild[row][col];
+                        context.fillStyle = colors[name];
+                        context.fillRect(col * grid, row * grid, grid - 1, grid - 1);
+                    }
+                }
+            }
+
+            if (tetromino && !gameOver) {
+                context.fillStyle = colors[tetromino.name];
+                for (let row = 0; row < tetromino.matrix.length; row++) {
+                    for (let col = 0; col < tetromino.matrix[row].length; col++) {
+                        if (tetromino.matrix[row][col]) {
+                            context.fillRect((tetromino.col + col) * grid, (tetromino.row + row) * grid, grid - 1, grid - 1);
+                        }
+                    }
+                }
+            }
+
+            showScore();
         }
 
         function showGameOver() {
             cancelAnimationFrame(rAF);
             gameOver = true;
+            drawBoard();
             context.fillStyle = 'black';
             context.globalAlpha = 0.75;
             context.fillRect(0, canvas.height / 2 - grid, canvas.width, grid * 2);
@@ -409,30 +437,7 @@
                 }
             }
 
-            context.clearRect(0, 0, canvas.width, canvas.height);
-
-            for (let row = 0; row < 20; row++) {
-                for (let col = 0; col < 10; col++) {
-                    if (playfild[row][col]) {
-                        const name = playfild[row][col];
-                        context.fillStyle = colors[name];
-                        context.fillRect(col * grid, row * grid, grid - 1, grid - 1);
-                    }
-                }
-            }
-
-            if (tetromino) {
-                context.fillStyle = colors[tetromino.name];
-                for (let row = 0; row < tetromino.matrix.length; row++) {
-                    for (let col = 0; col < tetromino.matrix[row].length; col++) {
-                        if (tetromino.matrix[row][col]) {
-                            context.fillRect((tetromino.col + col) * grid, (tetromino.row + row) * grid, grid - 1, grid - 1);
-                        }
-                    }
-                }
-            }
-
-            showScore();
+            drawBoard();
         }
 
         document.addEventListener('keydown', function (e) {
@@ -504,9 +509,8 @@
 
             const xDiff = xDown - xUp;
             const yDiff = yDown - yUp;
-            const stepThreshold = Math.max(18, grid * 0.75);
 
-            if (Math.abs(xDiff) <= Math.abs(yDiff) && Math.abs(yDiff) >= stepThreshold) {
+            if (Math.abs(xDiff) <= Math.abs(yDiff)) {
                 xDown = xUp;
                 yDown = yUp;
                 dropCounter = 0;
