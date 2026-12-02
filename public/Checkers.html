@@ -614,8 +614,6 @@
                 <span>Игрок 2</span>
             </div>
         </div>
-        
-       
     </div>
 
     <script type="module">
@@ -646,6 +644,7 @@
         let gameId = null;
         let playerNumber = null;
         let gameRef = null;
+        let unsubscribeGame = null;
         let isMakingMove = false;
         let gameMode = null; // 'local' или 'online'
         let gameFinished = false; // ДОБАВЬТЕ эту переменную
@@ -657,7 +656,6 @@
         const gameIdInput = document.getElementById('gameIdInput');
         const gameIdDisplay = document.getElementById('gameIdDisplay');
         const waitingMessage = document.getElementById('waitingMessage');
-        
         const errorMessage = document.getElementById('errorMessage');
         const player1Info = document.getElementById('player1-info');
         const player2Info = document.getElementById('player2-info');
@@ -685,12 +683,12 @@
         backBtn.addEventListener('click', () => {
             if (gameMode === 'online' && !boardElement.classList.contains('hidden')) {
                 // Возврат из игры в онлайн настройки
-                hideGameScreen();
+                resetGame(false);
+                gameMode = 'online';
                 showOnlineSetup();
             } else {
                 // Возврат к выбору режима
-                resetGame();
-                showModeSelection();
+                resetGame(true);
             }
         });
         
@@ -700,7 +698,6 @@
             onlineSetup.classList.add('hidden');
             boardElement.classList.add('hidden');
             gameInfo.classList.add('hidden');
-           
             backBtn.classList.add('hidden');
         }
         
@@ -709,7 +706,6 @@
             onlineSetup.classList.remove('hidden');
             boardElement.classList.add('hidden');
             gameInfo.classList.add('hidden');
-           
             backBtn.classList.remove('hidden');
         }
         
@@ -718,14 +714,12 @@
             onlineSetup.classList.add('hidden');
             boardElement.classList.remove('hidden');
             gameInfo.classList.remove('hidden');
-           
             backBtn.classList.remove('hidden');
         }
         
         function hideGameScreen() {
             boardElement.classList.add('hidden');
             gameInfo.classList.add('hidden');
-           
         }
         // Проверка и очистка старых комнат
 async function cleanupOldGames() {
@@ -902,8 +896,12 @@ createGameBtn.addEventListener('click', async () => {
         
 // Слушатель изменений игры
 function setupGameListener() {
+    if (unsubscribeGame) {
+        unsubscribeGame();
+        unsubscribeGame = null;
+    }
     gameRef = ref(database, 'checkersGames/' + gameId);
-    onValue(gameRef, (snapshot) => {
+    unsubscribeGame = onValue(gameRef, (snapshot) => {
         // ДОБАВЛЕНО: Игнорируем обновления если игра завершена
         if (gameFinished) return;
         
@@ -935,17 +933,7 @@ function updateOnlineGameUI() {
         player1Info.classList.toggle('current-player', currentPlayer === 1);
         player2Info.classList.toggle('current-player', currentPlayer === 2);
         
-        // Обновляем статус-сообщение
-        if (currentPlayer === playerNumber) {
-            statusMessage.textContent = 'Ваш ход';
-            statusMessage.style.color = '#00ff88';
-        } else {
-            statusMessage.textContent = 'Ход противника';
-            statusMessage.style.color = '#ff4757';
-        }
-        
-                    player1Info.classList.toggle('current-player', currentPlayer === 1);
-                    player2Info.classList.toggle('current-player', currentPlayer === 2);
+
     }
 }
 
@@ -1091,11 +1079,7 @@ function initGame() {
         player2Info.querySelector('span').textContent = 'Игрок 2';
         
     } else if (gameMode === 'online') {
-        // Онлайн игра
-        player1Info.classList.toggle('current-player', currentPlayer === 1);
-        player2Info.classList.toggle('current-player', currentPlayer === 2);
-        
-
+        updateOnlineGameUI();
     }
 }
         
@@ -1347,10 +1331,11 @@ function checkWinner() {
         // ПОКАЗ ПОБЕДИТЕЛЯ
 // ПОКАЗ ПОБЕДИТЕЛЯ
 function showWinner(winner) {
-        if (document.querySelector('.winner-overlay')) {
+    if (document.querySelector('.winner-overlay')) {
         return;
     }
     const overlay = document.createElement('div');
+    overlay.className = 'winner-overlay';
     overlay.style.position = 'fixed';
     overlay.style.top = '0';
     overlay.style.left = '0';
@@ -1438,7 +1423,11 @@ function showWinner(winner) {
 }
         
 // Сброс игры
-function resetGame() {
+function resetGame(showMenu = true) {
+    if (unsubscribeGame) {
+        unsubscribeGame();
+        unsubscribeGame = null;
+    }
     if (gameRef) {
         remove(gameRef);
     }
@@ -1450,11 +1439,10 @@ function resetGame() {
     isMultipleJump = false;
     gameMode = null;
     isMakingMove = false;
-    gameFinished = false; // ДОБАВЛЕНО: Сбрасываем флаг завершения игры
+    gameFinished = false;
     
     gameIdDisplay.style.display = 'none';
     waitingMessage.style.display = 'none';
-    
     errorMessage.textContent = '';
     
     player1Info.classList.remove('current-player');
@@ -1462,13 +1450,14 @@ function resetGame() {
     
     boardElement.innerHTML = '';
     
-    // ДОБАВЛЕНО: Удаляем окно победителя если оно есть
     const winnerOverlay = document.querySelector('.winner-overlay');
     if (winnerOverlay) {
         document.body.removeChild(winnerOverlay);
     }
     
-    showModeSelection();
+    if (showMenu) {
+        showModeSelection();
+    }
 }
         
         // ПОИСК ОБЯЗАТЕЛЬНЫХ ХОДОВ
@@ -1708,18 +1697,11 @@ function resetGame() {
             currentPlayer = currentPlayer === 1 ? 2 : 1;
             findMandatoryMoves();
             findPiecesWithMoves();
-                // ДОБАВЬТЕ эту строку:
-    updateGameUI();
+            updateGameUI();
+            renderBoard();
             if (checkWinner()) {
                 return;
             }
-            
-            // Обновляем интерфейс для локальной игры
-            if (gameMode === 'local') {
-                updateGameUI();
-            }
-            
-            renderBoard();
         }
         
         // Вспомогательные функции

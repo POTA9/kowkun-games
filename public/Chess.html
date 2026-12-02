@@ -335,13 +335,6 @@
             box-shadow: 0 0 20px rgba(0, 255, 136, 0.4);
         }
 
-        .status-message {
-            font-size: clamp(0.95rem, 3.5vw, 1.15rem);
-            text-align: center;
-            min-height: 1.5em;
-            font-weight: 500;
-        }
-
         .modal {
             display: none;
             position: fixed;
@@ -455,7 +448,6 @@
             </div>
         </div>
 
-        <div id="statusMessage" class="status-message hidden"></div>
     </div>
 
     <div id="myModal" class="modal">
@@ -491,7 +483,6 @@
         const onlineSetup = document.getElementById('onlineSetup');
         const onlineTitle = document.getElementById('onlineTitle');
         const gameInfo = document.getElementById('gameInfo');
-        const statusMessage = document.getElementById('statusMessage');
         const backBtn = document.getElementById('backBtn');
         const variantClassicBtn = document.getElementById('variantClassic');
         const variantFischerBtn = document.getElementById('variantFischer');
@@ -1676,7 +1667,6 @@
             onlineSetup.classList.add('hidden');
             canvas.classList.add('hidden');
             gameInfo.classList.add('hidden');
-            statusMessage.classList.add('hidden');
             backBtn.classList.add('hidden');
         }
 
@@ -1685,7 +1675,6 @@
             onlineSetup.classList.remove('hidden');
             canvas.classList.add('hidden');
             gameInfo.classList.add('hidden');
-            statusMessage.classList.add('hidden');
             backBtn.classList.remove('hidden');
         }
 
@@ -1694,7 +1683,6 @@
             onlineSetup.classList.add('hidden');
             canvas.classList.remove('hidden');
             gameInfo.classList.remove('hidden');
-            statusMessage.classList.remove('hidden');
             backBtn.classList.remove('hidden');
             computeGrid();
             redrawBoard();
@@ -1703,34 +1691,18 @@
         function hideGameScreen() {
             canvas.classList.add('hidden');
             gameInfo.classList.add('hidden');
-            statusMessage.classList.add('hidden');
         }
 
         function updateGameUI() {
             player1Info.classList.toggle('current-player', r === 0);
             player2Info.classList.toggle('current-player', r === 1);
-            const variantLabel = chessVariant === 'fischer' ? ' [Фишер]' : '';
 
             if (gameMode === 'local') {
                 player1Info.querySelector('span').textContent = 'Фиолетовые';
                 player2Info.querySelector('span').textContent = 'Оранжевые';
-                if (!gameOver) {
-                    statusMessage.textContent = (r === 0 ? 'Ход фиолетовые' : 'Ход оранжевые') + variantLabel;
-                    statusMessage.style.color = (r === 0) ? '#CC66FF' : '#FF6600';
-                }
             } else if (gameMode === 'online') {
                 player1Info.querySelector('span').textContent = player1Name + ' (Фиолетовые)';
                 player2Info.querySelector('span').textContent = player2Name + ' (Оранжевые)';
-                if (!gameOver) {
-                    const myColor = (playerNumber === 1) ? 0 : 1;
-                    if (r === myColor) {
-                        statusMessage.textContent = 'Ваш ход' + variantLabel;
-                        statusMessage.style.color = '#00ff88';
-                    } else {
-                        statusMessage.textContent = 'Ход противника' + variantLabel;
-                        statusMessage.style.color = '#ff4757';
-                    }
-                }
             }
         }
 
