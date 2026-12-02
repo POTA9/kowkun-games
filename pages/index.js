@@ -69,7 +69,7 @@ export default function Home() {
         <div className={styles.main}>
           {array.map((game, index) => (
             <div key={game.name} className={styles.gameCard} style={{ animationDelay: `${index * 0.1}s` }}>
-              <Link href={game.link} className={styles.card}>
+              <a href={game.link} className={styles.card}>
                 <div className={styles.cardHeader}>
                   <div className={styles.name}>
                     <u>{game.name}</u>
@@ -92,7 +92,7 @@ export default function Home() {
                     <div></div>
                   )}
                 </div>
-              </Link>
+              </a>
             </div>
           ))}
         </div>

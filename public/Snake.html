@@ -1,7 +1,15 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-    <script type="module" src="./auth-guard.js"></script>
+    <style>
+  html, body {
+    background: #000000;
+  }
+</style>
+<script>
+  document.documentElement.style.visibility = 'hidden';
+</script>
+<script type="module" src="./auth-guard.js"></script>
     <meta charset="utf-8">
     <link rel="icon" type="image/png" href="/kowkun-games/favicon.png?v=2" />
     <title>Змейка</title>
@@ -22,10 +30,78 @@
             cursor: none;
             touch-action: none;
         }
+
+        #botModal {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.82);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            cursor: default;
+            font-family: 'Courier New', monospace;
+        }
+        .bot-modal-box {
+            background: #141414;
+            border: 1px solid #2e2e2e;
+            border-radius: 12px;
+            padding: 24px;
+            width: min(90vw, 340px);
+            text-align: center;
+            color: #ffffff;
+        }
+        .bot-modal-title {
+            margin: 0 0 18px;
+            padding-bottom: 14px;
+            border-bottom: 1px solid #2e2e2e;
+            font-size: 20px;
+        }
+        .bot-modal-actions {
+            display: flex;
+            gap: 12px;
+        }
+        .bot-modal-btn {
+            flex: 1;
+            padding: 12px 14px;
+            border-radius: 8px;
+            border: none;
+            font-family: inherit;
+            font-size: 15px;
+            font-weight: bold;
+            color: #ffffff;
+            cursor: pointer;
+            transition: transform 0.12s ease, filter 0.15s ease, box-shadow 0.15s ease;
+        }
+        .bot-modal-btn:hover {
+            filter: brightness(1.12);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+        }
+        .bot-modal-btn:active {
+            transform: scale(0.95);
+            filter: brightness(0.92);
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+        }
+        .btn-player {
+            background: #0b53a5;
+        }
+        .btn-bot {
+            background: #673ab7;
+        }
     </style>
 </head>
 <body>
     <canvas id="game"></canvas>
+
+<div id="botModal" role="dialog" aria-modal="true" aria-labelledby="botModalTitle">
+        <div class="bot-modal-box">
+            <h2 id="botModalTitle" class="bot-modal-title">Режим игры</h2>
+            <div class="bot-modal-actions">
+                <button type="button" id="btnBot" class="bot-modal-btn btn-bot">Бот</button>
+                <button type="button" id="btnPlayer" class="bot-modal-btn btn-player">Игрок</button>
+            </div>
+        </div>
+    </div>
 
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-app.js";
@@ -146,7 +222,8 @@
         const canvas = document.getElementById('game');
         const context = canvas.getContext('2d');
 
-        const isBot = confirm("Bot?");
+        let isBot = false;
+        let gameStarted = false;
 
         const grid = document.documentElement.clientWidth > document.documentElement.clientHeight ? 25 : 50;
         const w = Math.floor(document.documentElement.clientWidth / grid);
@@ -420,7 +497,7 @@
         }
 
         let lastTime = 0;
-        const fixedTimeStep = 1000 / 10;
+        const fixedTimeStep = 1000 / 8;
 
         function loop(timestamp) {
             if (gameOver) return;
@@ -464,6 +541,14 @@
             context.fillStyle = 'green';
 
             snake.cells.forEach((cell, index) => {
+                // Выбираем цвет в зависимости от части тела
+                if (index === 0) {
+                    context.fillStyle = 'lime'; // Голова (ярко-зелёная)
+                } else if (index === snake.cells.length - 1) {
+                    context.fillStyle = '#004d00'; // Кончик хвоста (тёмно-зелёный)
+                } else {
+                    context.fillStyle = 'green'; // Остальное тело
+                }
                 context.fillRect(cell.x, cell.y, grid - 1, grid - 1);
 
                 if (cell.x === apple.x && cell.y === apple.y) {
@@ -497,7 +582,12 @@
             showScore();
         }
 
-        if (!isBot) {
+      let controlsInitialized = false;
+
+        function setupControls() {
+            if (controlsInitialized || isBot) return;
+            controlsInitialized = true;
+
             if ('ontouchstart' in window || navigator.maxTouchPoints > 0 || navigator.msMaxTouchPoints > 0) {
                 document.addEventListener('touchstart', handleTouchStart, false);
                 document.addEventListener('touchmove', handleTouchMove, false);
@@ -505,12 +595,13 @@
                 let yDown = null;
 
                 function handleTouchStart(evt) {
+                    if (!gameStarted) return;
                     xDown = evt.touches[0].clientX;
                     yDown = evt.touches[0].clientY;
                 }
 
                 function handleTouchMove(evt) {
-                    if (!xDown || !yDown) {
+                    if (!gameStarted || !xDown || !yDown) {
                         return;
                     }
                     const xUp = evt.touches[0].clientX;
@@ -549,12 +640,10 @@
                     yDown = null;
                 }
             }
-        }
 
-        document.addEventListener('keydown', function (e) {
-            if (gameOver) return;
+            document.addEventListener('keydown', function (e) {
+                if (!gameStarted || gameOver || isBot) return;
 
-            if (!isBot) {
                 if (e.which === 37 && snake.dx === 0) {
                     snake.dx = -grid;
                     snake.dy = 0;
@@ -574,10 +663,26 @@
                     snake.dy = grid;
                     snake.dx = 0;
                 }
-            }
-        });
+            });
+        }
 
-        rAF = requestAnimationFrame(loop);
+        function startGameWithMode(botMode) {
+            isBot = botMode;
+            gameStarted = true;
+
+            const modal = document.getElementById('botModal');
+            if (modal) {
+                modal.style.display = 'none';
+            }
+
+            setupControls();
+            lastTime = 0;
+            rAF = requestAnimationFrame(loop);
+        }
+
+        document.getElementById('btnBot').addEventListener('click', () => startGameWithMode(true));
+        document.getElementById('btnPlayer').addEventListener('click', () => startGameWithMode(false));
+    
     </script>
 </body>
 </html>
