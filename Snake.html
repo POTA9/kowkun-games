@@ -13,104 +13,106 @@
     <meta charset="utf-8">
     <link rel="icon" type="image/png" href="/kowkun-games/favicon.png?v=2" />
     <title>Змейка</title>
-    <style>
-        html,
-        body {
-            height: 100%;
-            margin: 0;
-            overflow: hidden;
-            position: fixed;
-            width: 100%;
-        }
-        body {
-            background: black;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            cursor: none;
-            touch-action: none;
-        }
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+    html,
+    body {
+        height: 100%;
+        margin: 0;
+        overflow: hidden;
+        position: fixed;
+        width: 100%;
+    }
+    body {
+        background: black;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: none;
+        touch-action: none;
+    }
 
+    #botModal {
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.82);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
+        box-sizing: border-box;
+        z-index: 100;
+        cursor: default;
+        font-family: 'Courier New', monospace;
+    }
+    .bot-modal-box {
+        background: #141414;
+        border: 1px solid #2e2e2e;
+        border-radius: 16px;
+        padding: 24px 20px;
+        width: 100%;
+        max-width: 520px;
+        box-sizing: border-box;
+        text-align: center;
+        color: #ffffff;
+    }
+    .bot-modal-title {
+        margin: 0 0 20px;
+        padding-bottom: 14px;
+        border-bottom: 1px solid #2e2e2e;
+        font-size: 24px;
+    }
+    .bot-modal-actions {
+        display: flex;
+        flex-direction: row;
+        gap: 12px;
+    }
+    .bot-modal-btn {
+        flex: 1 1 0;
+        min-width: 0;
+        padding: 16px 12px;
+        border-radius: 10px;
+        border: none;
+        font-family: inherit;
+        font-size: 17px;
+        font-weight: bold;
+        color: #ffffff;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: transform 0.12s ease, filter 0.15s ease, box-shadow 0.15s ease;
+    }
+    .bot-modal-btn:hover {
+        filter: brightness(1.12);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+    }
+    .bot-modal-btn:active {
+        transform: scale(0.95);
+        filter: brightness(0.92);
+        box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+    }
+    .btn-player {
+        background: #0b53a5;
+    }
+    .btn-bot {
+        background: #673ab7;
+    }
+
+    @media (max-width: 380px) {
         #botModal {
-            position: fixed;
-            inset: 0;
-            background: rgba(0, 0, 0, 0.82);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            z-index: 100;
-            cursor: default;
-            font-family: 'Courier New', monospace;
+            padding: 12px;
         }
         .bot-modal-box {
-            background: #141414;
-            border: 1px solid #2e2e2e;
-            border-radius: 12px;
-            padding: 24px;
-            width: min(90vw, 340px);
-            text-align: center;
-            color: #ffffff;
+            padding: 20px 14px;
         }
         .bot-modal-title {
-            margin: 0 0 18px;
-            padding-bottom: 14px;
-            border-bottom: 1px solid #2e2e2e;
-            font-size: 20px;
-        }
-        .bot-modal-actions {
-            display: flex;
-            gap: 12px;
+            font-size: 21px;
         }
         .bot-modal-btn {
-            flex: 1;
-            padding: 12px 14px;
-            border-radius: 8px;
-            border: none;
-            font-family: inherit;
+            padding: 14px 8px;
             font-size: 15px;
-            font-weight: bold;
-            color: #ffffff;
-            cursor: pointer;
-            transition: transform 0.12s ease, filter 0.15s ease, box-shadow 0.15s ease;
         }
-        .bot-modal-btn:hover {
-            filter: brightness(1.12);
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
-        }
-        .bot-modal-btn:active {
-            transform: scale(0.95);
-            filter: brightness(0.92);
-            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
-        }
-        .btn-player {
-            background: #0b53a5;
-        }
-        .btn-bot {
-            background: #673ab7;
-        }
-        @media (max-width: 600px) {
-  .mode-modal-box {
-    width: 92vw;
-    max-width: none;
-    padding: 28px 20px;
-    border-radius: 16px;
-  }
-  .mode-modal-title {
-    margin-bottom: 22px;
-    padding-bottom: 16px;
-    font-size: 24px;
-  }
-  .mode-modal-actions {
-    gap: 14px;
-  }
-  .mode-modal-btn {
-    min-height: 54px;
-    padding: 16px 14px;
-    font-size: 17px;
-    border-radius: 10px;
-  }
-}
-    </style>
+    }
+</style>
 </head>
 <body>
     <canvas id="game"></canvas>
