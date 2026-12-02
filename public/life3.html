@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <script type="module" src="./auth-guard.js"></script>
-    <link rel="icon" type="image/png" href="/kowkun-games/favicon.png?v=2" />
+    <link rel="icon" type="image/png" href="/kowkun-games/favicon.png?v=2" sizes="32x32" />
     <title>Житуха</title>
     <style>
         html,
@@ -121,8 +121,13 @@
         }
 
         let prevMouseX, prevMouseY;
+        let lastTouchTime = 0;
+        const activeTouches = new Map();
 
         canvas.addEventListener('mousemove', (event) => {
+            // Игнорируем эмулированные mousemove после касаний на телефоне
+            if (Date.now() - lastTouchTime < 500) return;
+
             const rect = canvas.getBoundingClientRect();
             const x = Math.floor((event.clientX - rect.left) / grid);
             const y = Math.floor((event.clientY - rect.top) / grid);
@@ -144,37 +149,54 @@
             prevMouseY = undefined;
         });
 
-        let prevX, prevY;
+        canvas.addEventListener('touchstart', (event) => {
+            lastTouchTime = Date.now();
+            prevMouseX = undefined;
+            prevMouseY = undefined;
+
+            const rect = canvas.getBoundingClientRect();
+            for (const touch of event.changedTouches) {
+                const x = Math.floor((touch.clientX - rect.left) / grid);
+                const y = Math.floor((touch.clientY - rect.top) / grid);
+                if (inBounds(x, y)) {
+                    activeTouches.set(touch.identifier, { x, y });
+                } else {
+                    activeTouches.delete(touch.identifier);
+                }
+            }
+        });
 
         canvas.addEventListener('touchmove', (event) => {
+            lastTouchTime = Date.now();
             const rect = canvas.getBoundingClientRect();
-            const touches = event.touches;
-            for (let i = 0; i < touches.length; i++) {
-                const x = Math.floor((touches[i].clientX - rect.left) / grid);
-                const y = Math.floor((touches[i].clientY - rect.top) / grid);
+
+            for (const touch of event.changedTouches) {
+                const x = Math.floor((touch.clientX - rect.left) / grid);
+                const y = Math.floor((touch.clientY - rect.top) / grid);
                 if (!inBounds(x, y)) continue;
 
-                if (prevX !== undefined && prevY !== undefined) {
-                    drawLine(prevX, prevY, x, y);
+                const prev = activeTouches.get(touch.identifier);
+                if (prev) {
+                    drawLine(prev.x, prev.y, x, y);
                 } else {
                     a[y][x] = 1;
                 }
-
-                prevX = x;
-                prevY = y;
+                activeTouches.set(touch.identifier, { x, y });
             }
             drawGrid();
         });
 
-        canvas.addEventListener('touchend', () => {
-            prevX = undefined;
-            prevY = undefined;
-        });
+        function clearEndedTouches(event) {
+            lastTouchTime = Date.now();
+            prevMouseX = undefined;
+            prevMouseY = undefined;
+            for (const touch of event.changedTouches) {
+                activeTouches.delete(touch.identifier);
+            }
+        }
 
-        canvas.addEventListener('touchcancel', () => {
-            prevX = undefined;
-            prevY = undefined;
-        });
+        canvas.addEventListener('touchend', clearEndedTouches);
+        canvas.addEventListener('touchcancel', clearEndedTouches);
     </script>
 </body>
 </html>
