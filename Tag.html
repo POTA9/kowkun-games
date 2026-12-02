@@ -1,16 +1,7 @@
-<!DOCTYPE html>
 <html>
 <head>
 <meta charset="utf-8">
-<link rel="icon" type="image/png" href="/kowkun-games/favicon.png?v=2" />
-<style>
-  html, body {
-    background: #000000;
-  }
-</style>
-<script>
-  document.documentElement.style.visibility = 'hidden';
-</script>
+<link rel="icon" type="image/png" href="/kowkun-games/favicon.png" sizes="32x32" />
 <script type="module" src="./auth-guard.js"></script>
 <title>Пятнашки</title>
 <style>
@@ -29,78 +20,12 @@ body {
 canvas {
   border: 1px solid white;
 }
-#modeModal {
-  position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.82);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 100;
-  font-family: monospace;
-}
-.mode-modal-box {
-  background: #141414;
-  border: 1px solid #2e2e2e;
-  border-radius: 12px;
-  padding: 24px;
-  width: min(90vw, 360px);
-  text-align: center;
-  color: #ffffff;
-}
-.mode-modal-title {
-  margin: 0 0 18px;
-  padding-bottom: 14px;
-  border-bottom: 1px solid #2e2e2e;
-  font-size: 20px;
-}
-.mode-modal-actions {
-  display: flex;
-  gap: 12px;
-}
-.mode-modal-btn {
-  flex: 1;
-  padding: 12px 14px;
-  border-radius: 8px;
-  border: none;
-  font-family: inherit;
-  font-size: 14px;
-  font-weight: bold;
-  color: #ffffff;
-  cursor: pointer;
-  transition: transform 0.12s ease, filter 0.15s ease, box-shadow 0.15s ease;
-}
-.mode-modal-btn:hover {
-  filter: brightness(1.12);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
-}
-.mode-modal-btn:active {
-  transform: scale(0.95);
-  filter: brightness(0.92);
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
-}
-.btn-ordered {
-  background: #9966FF;
-}
-.btn-random {
-  background: #FF66FF;
-}
-
 </style>
 </head>
 <body>
 
 <canvas id="game"></canvas>
-<div id="modeModal" role="dialog" aria-modal="true" aria-labelledby="modeModalTitle">
-  <div class="mode-modal-box">
-    <h2 id="modeModalTitle" class="mode-modal-title">Режим игры</h2>
-    <div class="mode-modal-actions">
-      <button type="button" id="btnRandom" class="mode-modal-btn btn-random">Случайный</button>
-      <button type="button" id="btnOrdered" class="mode-modal-btn btn-ordered">По порядку</button>
-      
-    </div>
-  </div>
-</div>
+
 <script>
 var canvas = document.getElementById('game');
 var context = canvas.getContext('2d');
@@ -201,58 +126,51 @@ canvas.height = h * grid;
 
 var a = [];
 var b = [];
-var win = false;
-var modeSelected = false;
-var rAF = null;
 
-function initBoard(randomOrder) {
-  a = [];
-  b = [];
-  win = false;
+var data = confirm("Hardmode?");
 
-  context.clearRect(0, 0, canvas.width, canvas.height);
-
-  if (!randomOrder) {
-    a = createSolvableInitial(w, h);
-
-    k = 0;
-    for (let i = 0; i < h + 2; i++) {
-      let row = [];
-      for (let j = 0; j < w + 2; j++) {
-        if (i === h && j === w) {
-          row.push(0);
-        } else if (i === 0 || j === 0 || i === h + 1 || j === w + 1) {
-          row.push(-1);
-        } else {
-          k++;
-          row.push(k);
-        }
-      }
-      b.push(row);
-    }
-  } else {
-    a = createSolvableInitial(w, h);
-    b = createSolvableInitial(w, h);
-  }
-
-  for (let i = 1; i <= h; i++) {
-    for (let j = 1; j <= w; j++) {
-      if (a[i][j] > 0) {
-        context.fillStyle = '#e0ffff';
-        context.fillRect((j - 1) * grid, (i - 1) * grid, grid - 1, grid - 1);
-        context.font = grid / 2 + 'px monospace';
-        context.textAlign = 'center';
-        context.textBaseline = 'middle';
-        context.fillStyle = '#9966FF';
-        context.fillText(a[i][j], (j - 0.5) * grid, (i - 0.5) * grid);
+if (!data) {
+  // Лёгкий режим - решаемая случайная расстановка
+  a = createSolvableInitial(w, h);
+  
+  // Целевое состояние
+  k = 0;
+  for (let i = 0; i < h + 2; i++) {
+    let row = [];
+    for (let j = 0; j < w + 2; j++) {
+      if (i === h && j === w) {
+        row.push(0);
+      } else if (i === 0 || j === 0 || i === h + 1 || j === w + 1) {
+        row.push(-1);
+      } else {
+        k++;
+        row.push(k);
       }
     }
+    b.push(row);
   }
-
-  if (rAF) cancelAnimationFrame(rAF);
-  rAF = requestAnimationFrame(gameLoop);
+} else {
+  // Хардмод - две решаемые случайные расстановки
+  a = createSolvableInitial(w, h);
+  b = createSolvableInitial(w, h);
 }
 
+// Отрисовка начального состояния
+for (let i = 1; i <= h; i++) {
+  for (let j = 1; j <= w; j++) {
+    if (a[i][j] > 0) {
+      context.fillStyle = '#e0ffff';
+      context.fillRect((j - 1) * grid, (i - 1) * grid, grid - 1, grid - 1);
+      context.font = grid / 2 + 'px monospace';
+      context.textAlign = 'center';
+      context.textBaseline = 'middle';
+      context.fillStyle = '#9966FF';
+      context.fillText(a[i][j], (j - 0.5) * grid, (i - 0.5) * grid);
+    }
+  }
+}
+
+var win = false;
 function showWin() {
   cancelAnimationFrame(rAF);
   win = true;
@@ -302,7 +220,7 @@ function gameLoop() {
 }
 
 document.onclick = (el) => {
-  if (!modeSelected || win || !a.length || el.target !== canvas) return;
+  if (win) return;
 
   let j = Math.floor(el.offsetX / grid) + 1;
   let i = Math.floor(el.offsetY / grid) + 1;
@@ -339,18 +257,7 @@ function moveTile(fromI, fromJ, toI, toJ) {
   a[fromI][fromJ] = 0;
 }
 
-function selectMode(randomOrder) {
-  modeSelected = true;
-  const modal = document.getElementById('modeModal');
-  if (modal) {
-    modal.style.display = 'none';
-  }
-  initBoard(randomOrder);
-}
-
-document.getElementById('btnOrdered').addEventListener('click', () => selectMode(false));
-document.getElementById('btnRandom').addEventListener('click', () => selectMode(true));
-</script>
+var rAF = requestAnimationFrame(gameLoop);
 </script>
 </body>
 </html>
