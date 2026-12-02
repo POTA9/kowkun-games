@@ -1,117 +1,31 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-    <style>
-  html, body {
-    background: #000000;
-  }
-</style>
-<script>
-  document.documentElement.style.visibility = 'hidden';
-</script>
-<script type="module" src="./auth-guard.js"></script>
+    <script type="module" src="./auth-guard.js"></script>
     <meta charset="utf-8">
-    <link rel="icon" type="image/png" href="/kowkun-games/favicon.png?v=2" />
+    <link rel="icon" type="image/png" href="/kowkun-games/favicon.png" sizes="32x32" />
     <title>Змейка</title>
-
-<style>
-    html,
-    body {
-        height: 100%;
-        margin: 0;
-        overflow: hidden;
-        position: fixed;
-        width: 100%;
-    }
-    body {
-        background: black;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        cursor: none;
-        touch-action: none;
-    }
-
-    #botModal {
-        position: fixed;
-        inset: 0;
-        background: rgba(0, 0, 0, 0.82);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        padding: 4%;
-        box-sizing: border-box;
-        z-index: 100;
-        cursor: default;
-        font-family: 'Courier New', monospace;
-    }
-    .bot-modal-box {
-        background: #141414;
-        border: 1px solid #2e2e2e;
-        border-radius: 14px;
-        padding: 24px 20px;
-        width: min(90vw, 340px);
-        box-sizing: border-box;
-        text-align: center;
-        color: #ffffff;
-    }
-    .bot-modal-title {
-        margin: 0 0 18px;
-        padding-bottom: 14px;
-        border-bottom: 1px solid #2e2e2e;
-        font-size: 20px;
-    }
-    .bot-modal-actions {
-        display: flex;
-        flex-direction: row;
-        gap: 12px;
-        width: 100%;
-    }
-    .bot-modal-btn {
-        flex: 1 1 0;
-        min-width: 0;
-        padding: 12px 14px;
-        border-radius: 8px;
-        border: none;
-        font-family: inherit;
-        font-size: 15px;
-        font-weight: bold;
-        color: #ffffff;
-        cursor: pointer;
-        white-space: nowrap;
-        transition: transform 0.12s ease, filter 0.15s ease, box-shadow 0.15s ease;
-    }
-    .bot-modal-btn:hover {
-        filter: brightness(1.12);
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
-    }
-    .bot-modal-btn:active {
-        transform: scale(0.95);
-        filter: brightness(0.92);
-        box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
-    }
-    .btn-player {
-        background: #0b53a5;
-    }
-    .btn-bot {
-        background: #673ab7;
-    }
-
- 
-</style>
+    <style>
+        html,
+        body {
+            height: 100%;
+            margin: 0;
+            overflow: hidden;
+            position: fixed;
+            width: 100%;
+        }
+        body {
+            background: black;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: none;
+            touch-action: none;
+        }
+    </style>
 </head>
 <body>
     <canvas id="game"></canvas>
-
-<div id="botModal" role="dialog" aria-modal="true" aria-labelledby="botModalTitle">
-        <div class="bot-modal-box">
-            <h2 id="botModalTitle" class="bot-modal-title">Режим игры</h2>
-            <div class="bot-modal-actions">
-                <button type="button" id="btnBot" class="bot-modal-btn btn-bot">Бот</button>
-                <button type="button" id="btnPlayer" class="bot-modal-btn btn-player">Игрок</button>
-            </div>
-        </div>
-    </div>
 
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-app.js";
@@ -232,8 +146,7 @@
         const canvas = document.getElementById('game');
         const context = canvas.getContext('2d');
 
-        let isBot = false;
-        let gameStarted = false;
+        const isBot = confirm("Bot?");
 
         const grid = document.documentElement.clientWidth > document.documentElement.clientHeight ? 25 : 50;
         const w = Math.floor(document.documentElement.clientWidth / grid);
@@ -494,8 +407,8 @@
         function showScore() {
             context.fillStyle = 'white';
             context.font = `${grid * 2 / 3}px Courier New`;
-            context.fillText(`score: ${score}`, 0, grid);
-            context.fillText(`record: ${s}`, 0, grid * 2);
+            context.fillText(`Очки: ${score}`, 0, grid);
+            context.fillText(`Рекорд: ${s}`, 0, grid * 2);
             context.font = `${grid}px Courier New`;
             context.fillStyle = 'black';
             context.globalAlpha = 1;
@@ -551,7 +464,7 @@
             context.fillStyle = 'green';
 
             snake.cells.forEach((cell, index) => {
-                // Выбираем цвет в зависимости от части тела
+                 // Выбираем цвет в зависимости от части тела
                 if (index === 0) {
                     context.fillStyle = 'lime'; // Голова (ярко-зелёная)
                 } else if (index === snake.cells.length - 1) {
@@ -592,12 +505,7 @@
             showScore();
         }
 
-      let controlsInitialized = false;
-
-        function setupControls() {
-            if (controlsInitialized || isBot) return;
-            controlsInitialized = true;
-
+        if (!isBot) {
             if ('ontouchstart' in window || navigator.maxTouchPoints > 0 || navigator.msMaxTouchPoints > 0) {
                 document.addEventListener('touchstart', handleTouchStart, false);
                 document.addEventListener('touchmove', handleTouchMove, false);
@@ -605,13 +513,12 @@
                 let yDown = null;
 
                 function handleTouchStart(evt) {
-                    if (!gameStarted) return;
                     xDown = evt.touches[0].clientX;
                     yDown = evt.touches[0].clientY;
                 }
 
                 function handleTouchMove(evt) {
-                    if (!gameStarted || !xDown || !yDown) {
+                    if (!xDown || !yDown) {
                         return;
                     }
                     const xUp = evt.touches[0].clientX;
@@ -650,10 +557,12 @@
                     yDown = null;
                 }
             }
+        }
 
-            document.addEventListener('keydown', function (e) {
-                if (!gameStarted || gameOver || isBot) return;
+        document.addEventListener('keydown', function (e) {
+            if (gameOver) return;
 
+            if (!isBot) {
                 if (e.which === 37 && snake.dx === 0) {
                     snake.dx = -grid;
                     snake.dy = 0;
@@ -673,26 +582,10 @@
                     snake.dy = grid;
                     snake.dx = 0;
                 }
-            });
-        }
-
-        function startGameWithMode(botMode) {
-            isBot = botMode;
-            gameStarted = true;
-
-            const modal = document.getElementById('botModal');
-            if (modal) {
-                modal.style.display = 'none';
             }
+        });
 
-            setupControls();
-            lastTime = 0;
-            rAF = requestAnimationFrame(loop);
-        }
-
-        document.getElementById('btnBot').addEventListener('click', () => startGameWithMode(true));
-        document.getElementById('btnPlayer').addEventListener('click', () => startGameWithMode(false));
-    
+        rAF = requestAnimationFrame(loop);
     </script>
 </body>
 </html>
