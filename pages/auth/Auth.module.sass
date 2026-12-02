@@ -7,9 +7,15 @@
   align-items: center
   background: linear-gradient(135deg, #e0f7fa 0%, #c5cae9 100%)
   // Убрал margin-top т.к. нет хедера
+  user-select: none
+  -webkit-user-select: none
+  -webkit-touch-callout: none
+  -webkit-tap-highlight-color: transparent
+
+
 
   label
-    font-size: 2.5rem
+    font-size: 1.5rem
     font-weight: 700
     color: #2c3e50
     margin-bottom: 2rem
@@ -17,6 +23,8 @@
     -webkit-background-clip: text
     -webkit-text-fill-color: transparent
     text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1)
+    
+    
 
   .form
     background: linear-gradient(145deg, #ffffff 0%, #f8f9fa 100%)
@@ -68,14 +76,14 @@
           transform: translateY(-2px)
           box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1)
           background: white
-
+      
 // Медиа-запросы для мобильных устройств
 @media (max-width: 768px)
   .auth
     padding: 1rem
     
     label
-      font-size: 2rem
+      font-size: 1.5rem
     
     .form
       padding: 2rem
@@ -84,7 +92,7 @@
 @media (max-width: 480px)
   .auth
     label
-      font-size: 1.8rem
+      font-size: 1.5rem
     
     .form
       padding: 1.5rem
