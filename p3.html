@@ -37,6 +37,11 @@
         let a = 0; // 0 = обычный режим, > 0 = режим вращения
         let b = 0; // 0 = случайные цвета, 1 = белый
 
+        function getRotatedBound() {
+            // Запас 0.45 + деление на √2 гарантирует отступ от краёв при любом угле поворота
+            return Math.max(grid * 2, Math.floor((Math.min(canvas.width, canvas.height) * 0.45 - grid) / Math.SQRT2));
+        }
+
         function initCanvasSize() {
             canvas.width = document.documentElement.clientWidth;
             canvas.height = document.documentElement.clientHeight;
@@ -80,9 +85,9 @@
             } else {
                 a = Math.PI / getRandomInt(180, 360);
                 context.translate(canvas.width / 2, canvas.height / 2);
-                const bound = Math.max(grid * 2, Math.floor(Math.min(canvas.width, canvas.height) * 0.42) - grid);
-                snake.x = getRandomInt(-bound, bound);
-                snake.y = getRandomInt(-bound, bound);
+                const bound = getRotatedBound();
+                snake.x = getRandomInt(-bound, bound - grid);
+                snake.y = getRandomInt(-bound, bound - grid);
                 snake.dx = getRandomInt(1, Math.max(2, Math.floor(grid / 2)));
                 snake.dy = getRandomInt(1, Math.max(2, Math.floor(grid / 2)));
             }
@@ -99,9 +104,12 @@
             if (deltaTime < fixedTimeStep) return;
             lastTime = timestamp - (deltaTime % fixedTimeStep);
 
+            snake.x += snake.dx;
+            snake.y += snake.dy;
+
             if (a > 0) {
                 context.rotate(a);
-                const bound = Math.max(grid * 2, Math.floor(Math.min(canvas.width, canvas.height) * 0.42) - grid);
+                const bound = getRotatedBound();
 
                 if (snake.y <= -bound) {
                     snake.y = -bound;
@@ -143,9 +151,6 @@
                     nextColor();
                 }
             }
-
-            snake.x += snake.dx;
-            snake.y += snake.dy;
 
             context.fillStyle = gc;
             context.fillRect(snake.x, snake.y, grid, grid);
