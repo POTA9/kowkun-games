@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<script type="module" src="./auth-guard.js"></script>
+    <script type="module" src="./auth-guard.js"></script>
     <meta charset="utf-8">
     <link rel="icon" type="image/png" href="/kowkun-games/favicon.png" sizes="32x32" />
     <title>Змейка</title>
@@ -51,7 +51,7 @@
 
         let cachedUid = null;
         let dbRecord = 0;
-        let sessionBest = 0; // Рекорд, честно набранный в текущей сессии (в памяти)
+        let sessionBest = 0;
         let pendingSaveScore = null;
 
         async function getUserUID() {
@@ -89,7 +89,6 @@
             return 0;
         }
 
-        // Мгновенная отправка в базу напрямую из памяти (localStorage не читается)
         async function saveRecordToDB(newScore) {
             if (!cachedUid || newScore <= dbRecord) return;
 
@@ -107,7 +106,6 @@
             }
         }
 
-        // Резервная отправка с keepalive, если пользователь закрыл вкладку во время сохранения
         function flushPendingSaveOnClose() {
             if (!cachedUid || pendingSaveScore === null) return;
 
@@ -128,13 +126,11 @@
 
         window.addEventListener('pagehide', flushPendingSaveOnClose);
 
-        // Инициализация рекорда из базы при загрузке
         async function initializeScore() {
             cachedUid = await getUserUID();
             if (cachedUid) {
                 const remoteRecord = await getUserRecord(cachedUid);
                 dbRecord = remoteRecord;
-                // Если игрок успел побить рекорд до завершения загрузки из базы
                 if (sessionBest > dbRecord) {
                     s = sessionBest;
                     localStorage.setItem('s', s);
@@ -164,8 +160,8 @@
         }
 
         const snake = {
-            x: getRandomInt(0, w - 1) * grid,
-            y: getRandomInt(0, h - 1) * grid,
+            x: getRandomInt(0, w) * grid,
+            y: getRandomInt(0, h) * grid,
             dx: grid,
             dy: 0,
             cells: [],
@@ -173,9 +169,233 @@
         };
 
         const apple = {
-            x: getRandomInt(0, w - 1) * grid,
-            y: getRandomInt(0, h - 1) * grid,
+            x: getRandomInt(0, w) * grid,
+            y: getRandomInt(0, h) * grid,
         };
+
+        function spawnApple() {
+            const occupied = new Set(snake.cells.map(c => `${c.x},${c.y}`));
+            const freeCells = [];
+            for (let gx = 0; gx < w; gx++) {
+                for (let gy = 0; gy < h; gy++) {
+                    const px = gx * grid;
+                    const py = gy * grid;
+                    if (!occupied.has(`${px},${py}`)) {
+                        freeCells.push({ x: px, y: py });
+                    }
+                }
+            }
+            if (freeCells.length > 0) {
+                const pick = freeCells[Math.floor(Math.random() * freeCells.length)];
+                apple.x = pick.x;
+                apple.y = pick.y;
+            }
+        }
+
+        // --- Умный бот (BFS + проверка пути до хвоста + flood-fill) ---
+        const DIRS = [
+            { dx: 0, dy: -1 },
+            { dx: 0, dy: 1 },
+            { dx: -1, dy: 0 },
+            { dx: 1, dy: 0 }
+        ];
+
+        function wrapCoord(val, max) {
+            return ((val % max) + max) % max;
+        }
+
+        function cellKey(gx, gy) {
+            return gy * w + gx;
+        }
+
+        function bfsPath(startX, startY, targetX, targetY, blockedSet) {
+            const startKey = cellKey(startX, startY);
+            const targetKey = cellKey(targetX, targetY);
+            if (startKey === targetKey) return [];
+
+            const queue = [{ x: startX, y: startY }];
+            const visited = new Uint8Array(w * h);
+            const parent = new Int32Array(w * h).fill(-1);
+            const moveDir = new Int8Array(w * h).fill(-1);
+
+            visited[startKey] = 1;
+            let head = 0;
+
+            while (head < queue.length) {
+                const cur = queue[head++];
+                const curKey = cellKey(cur.x, cur.y);
+
+                for (let i = 0; i < 4; i++) {
+                    const nx = wrapCoord(cur.x + DIRS[i].dx, w);
+                    const ny = wrapCoord(cur.y + DIRS[i].dy, h);
+                    const nKey = cellKey(nx, ny);
+
+                    if (visited[nKey]) continue;
+                    if (nKey !== targetKey && blockedSet.has(nKey)) continue;
+
+                    visited[nKey] = 1;
+                    parent[nKey] = curKey;
+                    moveDir[nKey] = i;
+
+                    if (nKey === targetKey) {
+                        const path = [];
+                        let trace = targetKey;
+                        while (trace !== startKey) {
+                            const tx = trace % w;
+                            const ty = Math.floor(trace / w);
+                            path.push({ x: tx, y: ty, dir: moveDir[trace] });
+                            trace = parent[trace];
+                        }
+                        path.reverse();
+                        return path;
+                    }
+
+                    queue.push({ x: nx, y: ny });
+                }
+            }
+
+            return null;
+        }
+
+        function countReachable(startX, startY, blockedSet) {
+            const startKey = cellKey(startX, startY);
+            const visited = new Uint8Array(w * h);
+            const queue = [{ x: startX, y: startY }];
+            visited[startKey] = 1;
+            let head = 0;
+            let count = 0;
+
+            while (head < queue.length) {
+                const cur = queue[head++];
+                count++;
+                for (let i = 0; i < 4; i++) {
+                    const nx = wrapCoord(cur.x + DIRS[i].dx, w);
+                    const ny = wrapCoord(cur.y + DIRS[i].dy, h);
+                    const nKey = cellKey(nx, ny);
+                    if (!visited[nKey] && !blockedSet.has(nKey)) {
+                        visited[nKey] = 1;
+                        queue.push({ x: nx, y: ny });
+                    }
+                }
+            }
+            return count;
+        }
+
+        function chooseSmartBotDirection() {
+            const headGx = Math.floor(snake.x / grid);
+            const headGy = Math.floor(snake.y / grid);
+            const appleGx = Math.floor(apple.x / grid);
+            const appleGy = Math.floor(apple.y / grid);
+
+            const bodyGrid = snake.cells.map(c => ({
+                x: Math.floor(c.x / grid),
+                y: Math.floor(c.y / grid)
+            }));
+
+            const curDx = Math.sign(snake.dx);
+            const curDy = Math.sign(snake.dy);
+
+            // Клетки тела (хвост освобождается, если змейка не растёт)
+            const tailWillStay = snake.cells.length < snake.maxCells;
+            const obstacleCount = tailWillStay ? bodyGrid.length : Math.max(0, bodyGrid.length - 1);
+            const blockedNow = new Set();
+            for (let i = 0; i < obstacleCount; i++) {
+                blockedNow.add(cellKey(bodyGrid[i].x, bodyGrid[i].y));
+            }
+
+            // 1. Ищем кратчайший путь до яблока
+            const pathToApple = bfsPath(headGx, headGy, appleGx, appleGy, blockedNow);
+
+            if (pathToApple && pathToApple.length > 0) {
+                const firstDir = DIRS[pathToApple[0].dir];
+                const isReverse = bodyGrid.length > 1 && firstDir.dx === -curDx && firstDir.dy === -curDy;
+
+                if (!isReverse) {
+                    // Виртуально проводим змейку до яблока и проверяем, останется ли путь до хвоста
+                    const virtualBody = bodyGrid.slice();
+                    let virtualMax = snake.maxCells;
+
+                    for (let step = 0; step < pathToApple.length; step++) {
+                        const pos = pathToApple[step];
+                        virtualBody.unshift({ x: pos.x, y: pos.y });
+                        if (step === pathToApple.length - 1) {
+                            virtualMax++;
+                        }
+                        if (virtualBody.length > virtualMax) {
+                            virtualBody.pop();
+                        }
+                    }
+
+                    if (virtualBody.length <= 2) {
+                        return firstDir;
+                    }
+
+                    const vHead = virtualBody[0];
+                    const vTail = virtualBody[virtualBody.length - 1];
+                    const vBlocked = new Set();
+                    for (let i = 0; i < virtualBody.length - 1; i++) {
+                        vBlocked.add(cellKey(virtualBody[i].x, virtualBody[i].y));
+                    }
+
+                    const pathToTail = bfsPath(vHead.x, vHead.y, vTail.x, vTail.y, vBlocked);
+                    if (pathToTail !== null) {
+                        return firstDir;
+                    }
+                }
+            }
+
+            // 2. Если прямой путь к яблоку опасен — выбираем лучший безопасный ход (приоритет: путь к хвосту + максимум свободного места)
+            let bestMove = null;
+            let bestScore = -Infinity;
+
+            for (let i = 0; i < 4; i++) {
+                const d = DIRS[i];
+                if (bodyGrid.length > 1 && d.dx === -curDx && d.dy === -curDy) continue;
+
+                const nx = wrapCoord(headGx + d.dx, w);
+                const ny = wrapCoord(headGy + d.dy, h);
+                const nKey = cellKey(nx, ny);
+                const eatsNow = nx === appleGx && ny === appleGy;
+
+                // Проверяем столкновение с телом
+                const checkLen = eatsNow ? bodyGrid.length : Math.max(0, bodyGrid.length - 1);
+                let hitsBody = false;
+                for (let j = 0; j < checkLen; j++) {
+                    if (cellKey(bodyGrid[j].x, bodyGrid[j].y) === nKey) {
+                        hitsBody = true;
+                        break;
+                    }
+                }
+                if (hitsBody) continue;
+
+                const nextBody = [{ x: nx, y: ny }, ...bodyGrid];
+                const nextMax = eatsNow ? snake.maxCells + 1 : snake.maxCells;
+                if (nextBody.length > nextMax) {
+                    nextBody.pop();
+                }
+
+                const nextBlocked = new Set();
+                for (let j = 0; j < nextBody.length - 1; j++) {
+                    nextBlocked.add(cellKey(nextBody[j].x, nextBody[j].y));
+                }
+
+                const tail = nextBody[nextBody.length - 1];
+                const canReachTail = nextBody.length <= 2 || bfsPath(nx, ny, tail.x, tail.y, nextBlocked) !== null;
+                const freeSpace = countReachable(nx, ny, nextBlocked);
+
+                // Оценка: главное — не отрезать себя от хвоста и иметь максимум свободного пространства
+                const distToApple = Math.min(Math.abs(nx - appleGx), w - Math.abs(nx - appleGx))
+                    + Math.min(Math.abs(ny - appleGy), h - Math.abs(ny - appleGy));
+
+                const scoreVal = (canReachTail ? 100000 : 0) + freeSpace * 100 - distToApple;
+                if (scoreVal > bestScore) {
+                    bestScore = scoreVal;
+                    bestMove = d;
+                }
+            }
+
+            return bestMove;
+        }
 
         let rAF = null;
         let gameOver = false;
@@ -216,29 +436,10 @@
             lastTime = timestamp - (deltaTime % fixedTimeStep);
 
             if (isBot) {
-                let shortestDistance = Infinity;
-                let bestDirection = null;
-                for (let i = 0; i < 4; i++) {
-                    const dx = [0, 0, -grid, grid][i];
-                    const dy = [-grid, grid, 0, 0][i];
-                    const x = snake.x + dx;
-                    const y = snake.y + dy;
-                    const distance = Math.sqrt((x - apple.x) ** 2 + (y - apple.y) ** 2);
-                    let collision = false;
-                    for (let j = 0; j < snake.cells.length; j++) {
-                        if (snake.cells[j].x === x && snake.cells[j].y === y) {
-                            collision = true;
-                            break;
-                        }
-                    }
-                    if (!collision && distance < shortestDistance) {
-                        shortestDistance = distance;
-                        bestDirection = i;
-                    }
-                }
-                if (bestDirection !== null) {
-                    snake.dx = [0, 0, -grid, grid][bestDirection];
-                    snake.dy = [-grid, grid, 0, 0][bestDirection];
+                const botDir = chooseSmartBotDirection();
+                if (botDir) {
+                    snake.dx = botDir.dx * grid;
+                    snake.dy = botDir.dy * grid;
                 }
             }
 
@@ -276,21 +477,19 @@
                         saveRecordToDB(s);
                     }
 
-                    apple.x = getRandomInt(0, w - 1) * grid;
-                    apple.y = getRandomInt(0, h - 1) * grid;
+                    spawnApple();
                 }
 
                 for (let i = index + 1; i < snake.cells.length; i++) {
                     if (cell.x === snake.cells[i].x && cell.y === snake.cells[i].y) {
-                        snake.x = getRandomInt(0, w - 1) * grid;
-                        snake.y = getRandomInt(0, h - 1) * grid;
+                        snake.x = getRandomInt(0, w) * grid;
+                        snake.y = getRandomInt(0, h) * grid;
                         snake.cells = [];
                         snake.maxCells = 4;
                         score = 0;
                         snake.dx = grid;
                         snake.dy = 0;
-                        apple.x = getRandomInt(0, w - 1) * grid;
-                        apple.y = getRandomInt(0, h - 1) * grid;
+                        spawnApple();
                     }
                 }
             });
