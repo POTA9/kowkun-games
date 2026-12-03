@@ -791,9 +791,46 @@
     let touchTargetNote = null;
     let touchStartX = 0;
     let touchStartY = 0;
+    let touchLastX = 0;
     let touchLastY = 0;
     let isTouchDragging = false;
     let autoScrollRaf = null;
+
+    function getEdgeZone(rect) {
+        return Math.max(80, Math.round(rect.height * 0.28));
+    }
+
+    function updateTouchTarget() {
+        const allNotes = Array.from(document.querySelectorAll('.note'));
+        allNotes.forEach(n => n.classList.remove('over'));
+
+        let hoveredNote = null;
+        const elemUnder = document.elementFromPoint(touchLastX, touchLastY);
+        if (elemUnder) {
+            hoveredNote = elemUnder.closest('.note');
+        }
+
+        // Если палец выведен выше/ниже списка или между карточками — берём ближайшую заметку по Y
+        if (!hoveredNote && allNotes.length > 0) {
+            let minDist = Infinity;
+            for (const n of allNotes) {
+                const r = n.getBoundingClientRect();
+                const centerY = (r.top + r.bottom) / 2;
+                const dist = Math.abs(touchLastY - centerY);
+                if (dist < minDist) {
+                    minDist = dist;
+                    hoveredNote = n;
+                }
+            }
+        }
+
+        if (hoveredNote && hoveredNote !== touchActiveNote) {
+            hoveredNote.classList.add('over');
+            touchTargetNote = hoveredNote;
+        } else {
+            touchTargetNote = null;
+        }
+    }
 
     function stopAutoScroll() {
         if (autoScrollRaf !== null) {
@@ -808,19 +845,20 @@
             return;
         }
         const rect = notesContainer.getBoundingClientRect();
-        const edgeZone = 50;
+        const edgeZone = getEdgeZone(rect);
         let scrollStep = 0;
 
         if (touchLastY < rect.top + edgeZone) {
-            const ratio = Math.min(1, (rect.top + edgeZone - touchLastY) / edgeZone);
-            scrollStep = -Math.ceil(3 + ratio * 9);
+            const ratio = Math.min(1.5, (rect.top + edgeZone - touchLastY) / edgeZone);
+            scrollStep = -Math.ceil(3 + ratio * 10);
         } else if (touchLastY > rect.bottom - edgeZone) {
-            const ratio = Math.min(1, (touchLastY - (rect.bottom - edgeZone)) / edgeZone);
-            scrollStep = Math.ceil(3 + ratio * 9);
+            const ratio = Math.min(1.5, (touchLastY - (rect.bottom - edgeZone)) / edgeZone);
+            scrollStep = Math.ceil(3 + ratio * 10);
         }
 
         if (scrollStep !== 0) {
             notesContainer.scrollTop += scrollStep;
+            updateTouchTarget();
             autoScrollRaf = requestAnimationFrame(runAutoScroll);
         } else {
             autoScrollRaf = null;
@@ -837,6 +875,7 @@
         isTouchDragging = false;
         touchStartX = e.touches[0].clientX;
         touchStartY = e.touches[0].clientY;
+        touchLastX = touchStartX;
         touchLastY = touchStartY;
 
         clearTimeout(touchHoldTimer);
@@ -863,21 +902,13 @@
         }
 
         e.preventDefault();
+        touchLastX = touch.clientX;
         touchLastY = touch.clientY;
 
-        const elemUnder = document.elementFromPoint(touch.clientX, touch.clientY);
-        const hoveredNote = elemUnder ? elemUnder.closest('.note') : null;
-
-        document.querySelectorAll('.note').forEach(n => n.classList.remove('over'));
-        if (hoveredNote && hoveredNote !== touchActiveNote) {
-            hoveredNote.classList.add('over');
-            touchTargetNote = hoveredNote;
-        } else if (!hoveredNote) {
-            touchTargetNote = null;
-        }
+        updateTouchTarget();
 
         const rect = notesContainer.getBoundingClientRect();
-        const edgeZone = 50;
+        const edgeZone = getEdgeZone(rect);
         if (touchLastY < rect.top + edgeZone || touchLastY > rect.bottom - edgeZone) {
             if (autoScrollRaf === null) {
                 autoScrollRaf = requestAnimationFrame(runAutoScroll);
