@@ -32,6 +32,47 @@
         const auth = getAuth(app);
         const db = getFirestore(app);
 
+        let cachedUid = null;
+        let cachedIdToken = null;
+        let previousNotes = localStorage.getItem('notes');
+        let previousSettings = localStorage.getItem('settings');
+        let pendingNotes = null;
+        let pendingSettings = null;
+
+        async function refreshIdToken(user) {
+            if (!user) return null;
+            try {
+                cachedIdToken = await user.getIdToken();
+                return cachedIdToken;
+            } catch (e) {
+                return null;
+            }
+        }
+
+        function toFirestoreValue(val) {
+            if (val === null || val === undefined) return { nullValue: null };
+            if (typeof val === 'boolean') return { booleanValue: val };
+            if (typeof val === 'number') {
+                return Number.isInteger(val)
+                    ? { integerValue: String(val) }
+                    : { doubleValue: val };
+            }
+            if (typeof val === 'string') return { stringValue: val };
+            if (Array.isArray(val)) {
+                return { arrayValue: { values: val.map(toFirestoreValue) } };
+            }
+            if (typeof val === 'object') {
+                const fields = {};
+                for (const [k, v] of Object.entries(val)) {
+                    if (v !== undefined) {
+                        fields[k] = toFirestoreValue(v);
+                    }
+                }
+                return { mapValue: { fields } };
+            }
+            return { stringValue: String(val) };
+        }
+
         async function getUserUID() {
             if (auth.currentUser?.uid) return auth.currentUser.uid;
             const login = localStorage.getItem('login');
@@ -75,18 +116,92 @@
         }
 
         async function updateNotes(uid, newNotes) {
-            const notesRef = doc(db, 'notes', uid);
-            await updateDoc(notesRef, { notes: newNotes });
+            pendingNotes = newNotes;
+            try {
+                if (auth.currentUser && !cachedIdToken) {
+                    await refreshIdToken(auth.currentUser);
+                }
+                const notesRef = doc(db, 'notes', uid);
+                await updateDoc(notesRef, { notes: newNotes });
+                if (pendingNotes === newNotes) {
+                    pendingNotes = null;
+                }
+            } catch (error) {
+                console.error('Ошибка при обновлении заметок:', error);
+            }
         }
 
         async function updateSettings(uid, newSettings) {
-            const settingsRef = doc(db, 'settings', uid);
-            await updateDoc(settingsRef, { settings: newSettings });
+            pendingSettings = newSettings;
+            try {
+                if (auth.currentUser && !cachedIdToken) {
+                    await refreshIdToken(auth.currentUser);
+                }
+                const settingsRef = doc(db, 'settings', uid);
+                await updateDoc(settingsRef, { settings: newSettings });
+                if (pendingSettings === newSettings) {
+                    pendingSettings = null;
+                }
+            } catch (error) {
+                console.error('Ошибка при обновлении настроек:', error);
+            }
         }
 
+        function flushPendingTopOnClose() {
+            if (!cachedUid) return;
+
+            const currentNotes = localStorage.getItem('notes');
+            if (currentNotes && currentNotes !== previousNotes) {
+                try {
+                    pendingNotes = JSON.parse(currentNotes);
+                    previousNotes = currentNotes;
+                } catch (e) {}
+            }
+
+            const currentSettings = localStorage.getItem('settings');
+            if (currentSettings && currentSettings !== previousSettings) {
+                try {
+                    pendingSettings = JSON.parse(currentSettings);
+                    previousSettings = currentSettings;
+                } catch (e) {}
+            }
+
+            const headers = { 'Content-Type': 'application/json' };
+            if (cachedIdToken) {
+                headers['Authorization'] = `Bearer ${cachedIdToken}`;
+            }
+
+            if (pendingNotes !== null) {
+                const url = `https://firestore.googleapis.com/v1/projects/${firebaseConfig.projectId}/databases/(default)/documents/notes/${encodeURIComponent(cachedUid)}?updateMask.fieldPaths=notes&key=${firebaseConfig.apiKey}`;
+                fetch(url, {
+                    method: 'PATCH',
+                    headers,
+                    body: JSON.stringify({ fields: { notes: toFirestoreValue(pendingNotes) } }),
+                    keepalive: true
+                }).catch(() => {});
+            }
+
+            if (pendingSettings !== null) {
+                const url = `https://firestore.googleapis.com/v1/projects/${firebaseConfig.projectId}/databases/(default)/documents/settings/${encodeURIComponent(cachedUid)}?updateMask.fieldPaths=settings&key=${firebaseConfig.apiKey}`;
+                fetch(url, {
+                    method: 'PATCH',
+                    headers,
+                    body: JSON.stringify({ fields: { settings: toFirestoreValue(pendingSettings) } }),
+                    keepalive: true
+                }).catch(() => {});
+            }
+        }
+
+        window.addEventListener('pagehide', flushPendingTopOnClose);
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'hidden') {
+                flushPendingTopOnClose();
+            }
+        });
+
         function startLocalStorageWatcher(uid) {
-            let previousNotes = localStorage.getItem('notes');
-            let previousSettings = localStorage.getItem('settings');
+            previousNotes = localStorage.getItem('notes');
+            previousSettings = localStorage.getItem('settings');
 
             const checkAndUpdate = async () => {
                 const currentNotes = localStorage.getItem('notes');
@@ -132,6 +247,7 @@
         async function initWithUid(uid) {
             if (!uid || topInitialized) return;
             topInitialized = true;
+            cachedUid = uid;
 
             await checkAndCreateDocuments(uid);
 
@@ -149,6 +265,7 @@
         function initialize() {
             onAuthStateChanged(auth, async (user) => {
                 if (user) {
+                    await refreshIdToken(user);
                     await initWithUid(user.uid);
                 } else {
                     const fallbackUid = await getUserUID();
@@ -456,11 +573,20 @@
 
         .note.dragging {
             opacity: 0.5;
+            transform: scale(0.98);
         }
 
         .note.over {
             border: 2px dashed var(--note-text-color);
             background-color: #f9f9f9;
+        }
+
+        .note.touch-dragging {
+            opacity: 0.65;
+            transform: scale(1.02);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+            user-select: none;
+            -webkit-user-select: none;
         }
 
         :root {
@@ -563,6 +689,10 @@
             div.addEventListener('drop', drop);
             div.addEventListener('dragend', dragEnd);
             div.addEventListener('dragleave', dragLeave);
+            div.addEventListener('touchstart', touchDragStart, { passive: true });
+            div.addEventListener('touchmove', touchDragMove, { passive: false });
+            div.addEventListener('touchend', touchDragEnd);
+            div.addEventListener('touchcancel', touchDragCancel);
 
             const isFavorite = note.isFavorite;
 
@@ -653,6 +783,143 @@
         if (e.target.classList && e.target.classList.contains('note')) {
             e.target.classList.remove('over');
         }
+    }
+
+    // Touch drag-and-drop с автопрокруткой на телефоне (активируется удержанием пальца)
+    let touchHoldTimer = null;
+    let touchActiveNote = null;
+    let touchTargetNote = null;
+    let touchStartX = 0;
+    let touchStartY = 0;
+    let touchLastY = 0;
+    let isTouchDragging = false;
+    let autoScrollRaf = null;
+
+    function stopAutoScroll() {
+        if (autoScrollRaf !== null) {
+            cancelAnimationFrame(autoScrollRaf);
+            autoScrollRaf = null;
+        }
+    }
+
+    function runAutoScroll() {
+        if (!isTouchDragging) {
+            autoScrollRaf = null;
+            return;
+        }
+        const rect = notesContainer.getBoundingClientRect();
+        const edgeZone = 50;
+        let scrollStep = 0;
+
+        if (touchLastY < rect.top + edgeZone) {
+            const ratio = Math.min(1, (rect.top + edgeZone - touchLastY) / edgeZone);
+            scrollStep = -Math.ceil(3 + ratio * 9);
+        } else if (touchLastY > rect.bottom - edgeZone) {
+            const ratio = Math.min(1, (touchLastY - (rect.bottom - edgeZone)) / edgeZone);
+            scrollStep = Math.ceil(3 + ratio * 9);
+        }
+
+        if (scrollStep !== 0) {
+            notesContainer.scrollTop += scrollStep;
+            autoScrollRaf = requestAnimationFrame(runAutoScroll);
+        } else {
+            autoScrollRaf = null;
+        }
+    }
+
+    function touchDragStart(e) {
+        if (e.target.closest('button')) return;
+        const note = e.target.closest('.note');
+        if (!note || e.touches.length !== 1) return;
+
+        touchActiveNote = note;
+        touchTargetNote = null;
+        isTouchDragging = false;
+        touchStartX = e.touches[0].clientX;
+        touchStartY = e.touches[0].clientY;
+        touchLastY = touchStartY;
+
+        clearTimeout(touchHoldTimer);
+        touchHoldTimer = setTimeout(() => {
+            if (!touchActiveNote) return;
+            isTouchDragging = true;
+            touchActiveNote.classList.add('touch-dragging');
+            if (navigator.vibrate) {
+                try { navigator.vibrate(25); } catch (err) {}
+            }
+        }, 250);
+    }
+
+    function touchDragMove(e) {
+        if (!touchActiveNote || e.touches.length !== 1) return;
+        const touch = e.touches[0];
+
+        if (!isTouchDragging) {
+            if (Math.abs(touch.clientX - touchStartX) > 10 || Math.abs(touch.clientY - touchStartY) > 10) {
+                clearTimeout(touchHoldTimer);
+                touchActiveNote = null;
+            }
+            return;
+        }
+
+        e.preventDefault();
+        touchLastY = touch.clientY;
+
+        const elemUnder = document.elementFromPoint(touch.clientX, touch.clientY);
+        const hoveredNote = elemUnder ? elemUnder.closest('.note') : null;
+
+        document.querySelectorAll('.note').forEach(n => n.classList.remove('over'));
+        if (hoveredNote && hoveredNote !== touchActiveNote) {
+            hoveredNote.classList.add('over');
+            touchTargetNote = hoveredNote;
+        } else if (!hoveredNote) {
+            touchTargetNote = null;
+        }
+
+        const rect = notesContainer.getBoundingClientRect();
+        const edgeZone = 50;
+        if (touchLastY < rect.top + edgeZone || touchLastY > rect.bottom - edgeZone) {
+            if (autoScrollRaf === null) {
+                autoScrollRaf = requestAnimationFrame(runAutoScroll);
+            }
+        } else {
+            stopAutoScroll();
+        }
+    }
+
+    function touchDragEnd() {
+        clearTimeout(touchHoldTimer);
+        stopAutoScroll();
+
+        if (isTouchDragging && touchActiveNote && touchTargetNote) {
+            const draggedIndex = Number(touchActiveNote.dataset.index);
+            const targetIndex = Number(touchTargetNote.dataset.index);
+
+            if (!Number.isNaN(draggedIndex) && !Number.isNaN(targetIndex) && draggedIndex !== targetIndex) {
+                const notes = JSON.parse(localStorage.getItem('notes')) || [];
+                const draggedNote = notes[draggedIndex];
+                if (draggedNote) {
+                    notes.splice(draggedIndex, 1);
+                    notes.splice(targetIndex, 0, draggedNote);
+                    localStorage.setItem('notes', JSON.stringify(notes));
+                    renderNotes();
+                }
+            }
+        }
+
+        document.querySelectorAll('.note').forEach(n => n.classList.remove('over', 'touch-dragging'));
+        isTouchDragging = false;
+        touchActiveNote = null;
+        touchTargetNote = null;
+    }
+
+    function touchDragCancel() {
+        clearTimeout(touchHoldTimer);
+        stopAutoScroll();
+        document.querySelectorAll('.note').forEach(n => n.classList.remove('over', 'touch-dragging'));
+        isTouchDragging = false;
+        touchActiveNote = null;
+        touchTargetNote = null;
     }
 
     function editNote(index) {
