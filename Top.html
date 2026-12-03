@@ -694,12 +694,7 @@
             div.style.color = textColor;
 
             if (!isTouchDevice) {
-                div.draggable = true;
-                div.addEventListener('dragstart', dragStart);
-                div.addEventListener('dragover', dragOver);
-                div.addEventListener('drop', drop);
-                div.addEventListener('dragend', dragEnd);
-                div.addEventListener('dragleave', dragLeave);
+                div.addEventListener('mousedown', mouseDragStart);
             } else {
                 div.addEventListener('contextmenu', (e) => e.preventDefault());
                 div.addEventListener('touchstart', touchDragStart, { passive: true });
@@ -736,69 +731,147 @@
         notesContainer.scrollTop = prevScrollTop;
     }
 
-    function dragStart(e) {
-        draggingNote = e.target.closest('.note');
-        if (draggingNote) {
-            draggingNote.classList.add('dragging');
+    // Надёжное перетаскивание мышью на ПК (не сбивается при выходе за пределы списка)
+    let mouseActiveNote = null;
+    let mouseTargetNote = null;
+    let mouseStartX = 0;
+    let mouseStartY = 0;
+    let mouseLastX = 0;
+    let mouseLastY = 0;
+    let isMouseDragging = false;
+    let mouseAutoScrollRaf = null;
+
+    function updateMouseTarget() {
+        const allNotes = Array.from(document.querySelectorAll('.note'));
+        allNotes.forEach(n => n.classList.remove('over'));
+
+        let hoveredNote = null;
+        const elemUnder = document.elementFromPoint(mouseLastX, mouseLastY);
+        if (elemUnder) {
+            hoveredNote = elemUnder.closest('.note');
         }
-        e.dataTransfer.effectAllowed = 'move';
-    }
 
-    function dragOver(e) {
-        e.preventDefault();
-        const target = e.target.closest('.note');
-
-        if (target && draggingNote) {
-            const draggedIndex = draggingNote.dataset.index;
-            const targetIndex = target.dataset.index;
-
-            if (draggedIndex !== targetIndex) {
-                const allNotes = document.querySelectorAll('.note');
-                allNotes.forEach(note => note.classList.remove('over'));
-                target.classList.add('over');
+        if (!hoveredNote && allNotes.length > 0) {
+            let minDist = Infinity;
+            for (const n of allNotes) {
+                const r = n.getBoundingClientRect();
+                const centerY = (r.top + r.bottom) / 2;
+                const dist = Math.abs(mouseLastY - centerY);
+                if (dist < minDist) {
+                    minDist = dist;
+                    hoveredNote = n;
+                }
             }
         }
+
+        if (hoveredNote && hoveredNote !== mouseActiveNote) {
+            hoveredNote.classList.add('over');
+            mouseTargetNote = hoveredNote;
+        } else {
+            mouseTargetNote = null;
+        }
     }
 
-    function drop(e) {
+    function stopMouseAutoScroll() {
+        if (mouseAutoScrollRaf !== null) {
+            cancelAnimationFrame(mouseAutoScrollRaf);
+            mouseAutoScrollRaf = null;
+        }
+    }
+
+    function runMouseAutoScroll() {
+        if (!isMouseDragging) {
+            mouseAutoScrollRaf = null;
+            return;
+        }
+        const rect = notesContainer.getBoundingClientRect();
+        const edgeZone = getEdgeZone(rect);
+        let scrollStep = 0;
+
+        if (mouseLastY < rect.top + edgeZone) {
+            const ratio = Math.min(1.5, (rect.top + edgeZone - mouseLastY) / edgeZone);
+            scrollStep = -Math.ceil(3 + ratio * 10);
+        } else if (mouseLastY > rect.bottom - edgeZone) {
+            const ratio = Math.min(1.5, (mouseLastY - (rect.bottom - edgeZone)) / edgeZone);
+            scrollStep = Math.ceil(3 + ratio * 10);
+        }
+
+        if (scrollStep !== 0) {
+            notesContainer.scrollTop += scrollStep;
+            updateMouseTarget();
+            mouseAutoScrollRaf = requestAnimationFrame(runMouseAutoScroll);
+        } else {
+            mouseAutoScrollRaf = null;
+        }
+    }
+
+    function mouseDragStart(e) {
+        if (e.button !== 0 || e.target.closest('button')) return;
+        const note = e.target.closest('.note');
+        if (!note) return;
+
+        mouseActiveNote = note;
+        mouseTargetNote = null;
+        isMouseDragging = false;
+        mouseStartX = e.clientX;
+        mouseStartY = e.clientY;
+        mouseLastX = e.clientX;
+        mouseLastY = e.clientY;
+    }
+
+    document.addEventListener('mousemove', (e) => {
+        if (!mouseActiveNote) return;
+        mouseLastX = e.clientX;
+        mouseLastY = e.clientY;
+
+        if (!isMouseDragging) {
+            if (Math.abs(e.clientX - mouseStartX) > 6 || Math.abs(e.clientY - mouseStartY) > 6) {
+                isMouseDragging = true;
+                mouseActiveNote.classList.add('dragging');
+            } else {
+                return;
+            }
+        }
+
         e.preventDefault();
-        const allNotes = document.querySelectorAll('.note');
-        allNotes.forEach(note => note.classList.remove('over'));
+        updateMouseTarget();
 
-        const target = e.target.closest('.note');
+        const rect = notesContainer.getBoundingClientRect();
+        const edgeZone = getEdgeZone(rect);
+        if (mouseLastY < rect.top + edgeZone || mouseLastY > rect.bottom - edgeZone) {
+            if (mouseAutoScrollRaf === null) {
+                mouseAutoScrollRaf = requestAnimationFrame(runMouseAutoScroll);
+            }
+        } else {
+            stopMouseAutoScroll();
+        }
+    });
 
-        if (target && draggingNote) {
-            const draggedIndex = draggingNote.dataset.index;
-            const targetIndex = target.dataset.index;
+    window.addEventListener('mouseup', () => {
+        if (!mouseActiveNote) return;
+        stopMouseAutoScroll();
 
-            if (draggedIndex !== targetIndex) {
+        if (isMouseDragging && mouseTargetNote) {
+            const draggedIndex = Number(mouseActiveNote.dataset.index);
+            const targetIndex = Number(mouseTargetNote.dataset.index);
+
+            if (!Number.isNaN(draggedIndex) && !Number.isNaN(targetIndex) && draggedIndex !== targetIndex) {
                 const notes = JSON.parse(localStorage.getItem('notes')) || [];
                 const draggedNote = notes[draggedIndex];
-                notes.splice(draggedIndex, 1);
-                notes.splice(targetIndex, 0, draggedNote);
-                localStorage.setItem('notes', JSON.stringify(notes));
-                renderNotes();
+                if (draggedNote) {
+                    notes.splice(draggedIndex, 1);
+                    notes.splice(targetIndex, 0, draggedNote);
+                    localStorage.setItem('notes', JSON.stringify(notes));
+                    renderNotes();
+                }
             }
         }
 
-        if (draggingNote) {
-            draggingNote.classList.remove('dragging');
-        }
-    }
-
-    function dragEnd() {
-        const allNotes = document.querySelectorAll('.note');
-        allNotes.forEach(note => note.classList.remove('over'));
-        if (draggingNote) {
-            draggingNote.classList.remove('dragging');
-        }
-    }
-
-    function dragLeave(e) {
-        if (e.target.classList && e.target.classList.contains('note')) {
-            e.target.classList.remove('over');
-        }
-    }
+        document.querySelectorAll('.note').forEach(n => n.classList.remove('over', 'dragging'));
+        isMouseDragging = false;
+        mouseActiveNote = null;
+        mouseTargetNote = null;
+    });
 
     // Touch drag-and-drop с автопрокруткой на телефоне (активируется удержанием пальца)
     let touchHoldTimer = null;
