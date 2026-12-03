@@ -48,7 +48,7 @@
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-app.js";
         import { getAnalytics } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-analytics.js";
-        import { getAuth } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-auth.js";
+        import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-auth.js";
         import { getFirestore, doc, getDoc, updateDoc, collection, getDocs, query, where } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore.js";
 
         const firebaseConfig = {
@@ -68,12 +68,26 @@
         const db = getFirestore(app);
 
         let cachedUid = null;
+        let cachedIdToken = null;
         let dbRecord = 0;
         let sessionBest = 0;
         let pendingSaveScore = null;
 
+        async function refreshIdToken(user) {
+            if (!user) return null;
+            try {
+                cachedIdToken = await user.getIdToken();
+                return cachedIdToken;
+            } catch (e) {
+                return null;
+            }
+        }
+
         async function getUserUID() {
-            if (auth.currentUser?.uid) return auth.currentUser.uid;
+            if (auth.currentUser?.uid) {
+                await refreshIdToken(auth.currentUser);
+                return auth.currentUser.uid;
+            }
             const login = localStorage.getItem('login');
             if (!login) return null;
 
@@ -109,15 +123,23 @@
         }
 
         async function saveRecordToDB(newScore) {
-            if (!cachedUid || newScore <= dbRecord) return;
+            if (newScore <= dbRecord && pendingSaveScore === null) return;
 
-            dbRecord = newScore;
-            pendingSaveScore = newScore;
+            if (newScore > dbRecord) {
+                dbRecord = newScore;
+            }
+            pendingSaveScore = Math.max(pendingSaveScore || 0, newScore);
 
+            if (!cachedUid) return;
+
+            const targetScore = pendingSaveScore;
             try {
+                if (auth.currentUser && !cachedIdToken) {
+                    await refreshIdToken(auth.currentUser);
+                }
                 const userRef = doc(db, 'user', cachedUid);
-                await updateDoc(userRef, { record: newScore });
-                if (pendingSaveScore === newScore) {
+                await updateDoc(userRef, { record: targetScore });
+                if (pendingSaveScore === targetScore) {
                     pendingSaveScore = null;
                 }
             } catch (error) {
@@ -129,6 +151,10 @@
             if (!cachedUid || pendingSaveScore === null) return;
 
             const url = `https://firestore.googleapis.com/v1/projects/${firebaseConfig.projectId}/databases/(default)/documents/user/${encodeURIComponent(cachedUid)}?updateMask.fieldPaths=record&key=${firebaseConfig.apiKey}`;
+            const headers = { 'Content-Type': 'application/json' };
+            if (cachedIdToken) {
+                headers['Authorization'] = `Bearer ${cachedIdToken}`;
+            }
             const body = JSON.stringify({
                 fields: {
                     record: { integerValue: String(pendingSaveScore) }
@@ -137,13 +163,18 @@
 
             fetch(url, {
                 method: 'PATCH',
-                headers: { 'Content-Type': 'application/json' },
+                headers,
                 body,
                 keepalive: true
             }).catch(() => {});
         }
 
         window.addEventListener('pagehide', flushPendingSaveOnClose);
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'hidden') {
+                flushPendingSaveOnClose();
+            }
+        });
 
         // --- Игровая логика ---
         const canvas = document.getElementById('game');
@@ -160,21 +191,39 @@
         let record = Number(localStorage.getItem('record')) || 0;
         let level = 1;
 
-        async function initializeScore() {
-            cachedUid = await getUserUID();
-            if (cachedUid) {
-                const remoteRecord = await getUserRecord(cachedUid);
-                dbRecord = remoteRecord;
+        let scoreInitialized = false;
 
-                if (sessionBest > dbRecord) {
-                    record = sessionBest;
-                    localStorage.setItem('record', record);
-                    saveRecordToDB(record);
-                } else {
-                    record = dbRecord;
-                    localStorage.setItem('record', record);
-                }
+        async function syncUserRecord(uid) {
+            if (!uid) return;
+            cachedUid = uid;
+            const remoteRecord = await getUserRecord(uid);
+            dbRecord = remoteRecord;
+
+            if (sessionBest > dbRecord) {
+                record = sessionBest;
+                localStorage.setItem('record', record);
+                saveRecordToDB(record);
+            } else {
+                record = dbRecord;
+                localStorage.setItem('record', record);
             }
+        }
+
+        function initializeScore() {
+            if (scoreInitialized) return;
+            scoreInitialized = true;
+
+            onAuthStateChanged(auth, async (user) => {
+                if (user) {
+                    await refreshIdToken(user);
+                    await syncUserRecord(user.uid);
+                } else {
+                    const fallbackUid = await getUserUID();
+                    if (fallbackUid) {
+                        await syncUserRecord(fallbackUid);
+                    }
+                }
+            });
         }
 
         initializeScore();
