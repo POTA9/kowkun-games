@@ -373,6 +373,8 @@
             max-width: 600px;
             max-height: 40vh;
             overflow-y: auto;
+            overscroll-behavior: contain;
+            -webkit-overflow-scrolling: touch;
             border: 1px solid #ccc;
             border-radius: 5px;
             background-color: white;
@@ -381,6 +383,10 @@
         }
 
         .note {
+            -webkit-touch-callout: none;
+            -webkit-user-select: none;
+            user-select: none;
+            touch-action: pan-y;
             color: var(--note-text-color);
             background-color: white;
             border: 1px solid #ccc;
@@ -585,6 +591,7 @@
             opacity: 0.65;
             transform: scale(1.02);
             box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+            touch-action: none;
             user-select: none;
             -webkit-user-select: none;
         }
@@ -664,7 +671,10 @@
         });
     }
 
+    const isTouchDevice = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+
     function renderNotes() {
+        const prevScrollTop = notesContainer.scrollTop;
         const notes = JSON.parse(localStorage.getItem('notes')) || [];
         notesList.innerHTML = '';
         const settings = JSON.parse(localStorage.getItem('settings')) || {};
@@ -679,20 +689,24 @@
             const actualIndex = notes.indexOf(note);
             const div = document.createElement('div');
             div.className = 'note draggable';
-            div.draggable = true;
             div.dataset.index = actualIndex;
             div.style.backgroundColor = noteBgColor;
             div.style.color = textColor;
 
-            div.addEventListener('dragstart', dragStart);
-            div.addEventListener('dragover', dragOver);
-            div.addEventListener('drop', drop);
-            div.addEventListener('dragend', dragEnd);
-            div.addEventListener('dragleave', dragLeave);
-            div.addEventListener('touchstart', touchDragStart, { passive: true });
-            div.addEventListener('touchmove', touchDragMove, { passive: false });
-            div.addEventListener('touchend', touchDragEnd);
-            div.addEventListener('touchcancel', touchDragCancel);
+            if (!isTouchDevice) {
+                div.draggable = true;
+                div.addEventListener('dragstart', dragStart);
+                div.addEventListener('dragover', dragOver);
+                div.addEventListener('drop', drop);
+                div.addEventListener('dragend', dragEnd);
+                div.addEventListener('dragleave', dragLeave);
+            } else {
+                div.addEventListener('contextmenu', (e) => e.preventDefault());
+                div.addEventListener('touchstart', touchDragStart, { passive: true });
+                div.addEventListener('touchmove', touchDragMove, { passive: false });
+                div.addEventListener('touchend', touchDragEnd);
+                div.addEventListener('touchcancel', touchDragCancel);
+            }
 
             const isFavorite = note.isFavorite;
 
@@ -719,6 +733,7 @@
         const hasNotesInStorage = notes.length > 0;
         notesContainer.style.display = hasNotesInStorage ? 'block' : 'none';
         document.getElementById('searchContainer').style.display = hasNotesInStorage ? 'block' : 'none';
+        notesContainer.scrollTop = prevScrollTop;
     }
 
     function dragStart(e) {
@@ -886,7 +901,7 @@
             if (navigator.vibrate) {
                 try { navigator.vibrate(25); } catch (err) {}
             }
-        }, 250);
+        }, 180);
     }
 
     function touchDragMove(e) {
@@ -894,7 +909,7 @@
         const touch = e.touches[0];
 
         if (!isTouchDragging) {
-            if (Math.abs(touch.clientX - touchStartX) > 10 || Math.abs(touch.clientY - touchStartY) > 10) {
+            if (Math.abs(touch.clientX - touchStartX) > 18 || Math.abs(touch.clientY - touchStartY) > 18) {
                 clearTimeout(touchHoldTimer);
                 touchActiveNote = null;
             }
