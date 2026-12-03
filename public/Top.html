@@ -5,7 +5,7 @@
     <link rel="icon" type="image/png" href="/kowkun-games/favicon.png?v=2" />
     <style>
   html, body {
-    background: #000000;
+    background: #f4f4f4;
   }
 </style>
 <script>
@@ -17,7 +17,7 @@
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-app.js";
         import { getAnalytics } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-analytics.js";
-        import { getAuth } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-auth.js";
+        import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-auth.js";
         import { getFirestore, doc, getDoc, setDoc, updateDoc, collection, getDocs, query, where } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore.js";
 
         const firebaseConfig = {
@@ -37,6 +37,7 @@
         const db = getFirestore(app);
 
         async function getUserUID() {
+            if (auth.currentUser?.uid) return auth.currentUser.uid;
             const login = localStorage.getItem('login');
             if (login) {
                 const userCollectionRef = collection(db, 'user');
@@ -130,21 +131,36 @@
             checkAndUpdate();
         }
 
-        async function initialize() {
-            const uid = await getUserUID();
-            if (uid) {
-                await checkAndCreateDocuments(uid);
+        let topInitialized = false;
 
-                // Один раз обновляем интерфейс сразу после получения ответа с сервера
-                if (typeof window.loadSettings === 'function') {
-                    window.loadSettings();
-                }
-                if (typeof window.renderNotes === 'function') {
-                    window.renderNotes();
-                }
+        async function initWithUid(uid) {
+            if (!uid || topInitialized) return;
+            topInitialized = true;
 
-                startLocalStorageWatcher(uid);
+            await checkAndCreateDocuments(uid);
+
+            // Один раз обновляем интерфейс сразу после получения ответа с сервера
+            if (typeof window.loadSettings === 'function') {
+                window.loadSettings();
             }
+            if (typeof window.renderNotes === 'function') {
+                window.renderNotes();
+            }
+
+            startLocalStorageWatcher(uid);
+        }
+
+        function initialize() {
+            onAuthStateChanged(auth, async (user) => {
+                if (user) {
+                    await initWithUid(user.uid);
+                } else {
+                    const fallbackUid = await getUserUID();
+                    if (fallbackUid) {
+                        await initWithUid(fallbackUid);
+                    }
+                }
+            });
         }
 
         initialize();
