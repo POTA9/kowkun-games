@@ -34,10 +34,10 @@
 
         let cachedUid = null;
         let cachedIdToken = null;
-        let previousNotes = localStorage.getItem('notes');
-        let previousSettings = localStorage.getItem('settings');
         let pendingNotes = null;
         let pendingSettings = null;
+        let cachedNotes = null;
+        let cachedSettings = null;
 
         async function refreshIdToken(user) {
             if (!user) return null;
@@ -97,20 +97,24 @@
             const notesRef = doc(db, 'notes', uid);
             const notesDoc = await getDoc(notesRef);
             if (!notesDoc.exists()) {
-                await setDoc(notesRef, { notes: [{ text: '', isFavorite: false }] });
-                localStorage.setItem('notes', JSON.stringify([{ text: '', isFavorite: false }]));
+                cachedNotes = [{ text: '', isFavorite: false }];
+                await setDoc(notesRef, { notes: cachedNotes });
+                localStorage.setItem('notes', JSON.stringify(cachedNotes));
             } else {
-                const notesData = notesDoc.data().notes || [];
+                const notesData = Array.isArray(notesDoc.data().notes) ? notesDoc.data().notes : [];
+                cachedNotes = notesData;
                 localStorage.setItem('notes', JSON.stringify(notesData));
             }
 
             const settingsRef = doc(db, 'settings', uid);
             const settingsDoc = await getDoc(settingsRef);
             if (!settingsDoc.exists()) {
-                await setDoc(settingsRef, { settings: [] });
-                localStorage.setItem('settings', JSON.stringify([]));
+                cachedSettings = [];
+                await setDoc(settingsRef, { settings: cachedSettings });
+                localStorage.setItem('settings', JSON.stringify(cachedSettings));
             } else {
-                const settingsData = settingsDoc.data().settings || [];
+                const settingsData = settingsDoc.data().settings ?? [];
+                cachedSettings = settingsData;
                 localStorage.setItem('settings', JSON.stringify(settingsData));
             }
         }
@@ -147,24 +151,27 @@
             }
         }
 
+        // Прямая отправка в Firestore из памяти (localStorage не читается для записи в базу)
+        window.syncNotesToDB = (newNotes) => {
+            if (!Array.isArray(newNotes)) return;
+            cachedNotes = newNotes.map(n => ({ text: String(n.text || ''), isFavorite: Boolean(n.isFavorite) }));
+            pendingNotes = cachedNotes;
+            if (cachedUid) {
+                updateNotes(cachedUid, cachedNotes);
+            }
+        };
+
+        window.syncSettingsToDB = (newSettings) => {
+            if (newSettings === null || typeof newSettings !== 'object') return;
+            cachedSettings = Array.isArray(newSettings) ? [...newSettings] : { ...newSettings };
+            pendingSettings = cachedSettings;
+            if (cachedUid) {
+                updateSettings(cachedUid, cachedSettings);
+            }
+        };
+
         function flushPendingTopOnClose() {
             if (!cachedUid) return;
-
-            const currentNotes = localStorage.getItem('notes');
-            if (currentNotes && currentNotes !== previousNotes) {
-                try {
-                    pendingNotes = JSON.parse(currentNotes);
-                    previousNotes = currentNotes;
-                } catch (e) {}
-            }
-
-            const currentSettings = localStorage.getItem('settings');
-            if (currentSettings && currentSettings !== previousSettings) {
-                try {
-                    pendingSettings = JSON.parse(currentSettings);
-                    previousSettings = currentSettings;
-                } catch (e) {}
-            }
 
             const headers = { 'Content-Type': 'application/json' };
             if (cachedIdToken) {
@@ -199,49 +206,6 @@
             }
         });
 
-        function startLocalStorageWatcher(uid) {
-            previousNotes = localStorage.getItem('notes');
-            previousSettings = localStorage.getItem('settings');
-
-            const checkAndUpdate = async () => {
-                const currentNotes = localStorage.getItem('notes');
-                const currentSettings = localStorage.getItem('settings');
-
-                if (currentNotes !== previousNotes) {
-                    previousNotes = currentNotes;
-                    await updateNotes(uid, JSON.parse(currentNotes));
-                }
-
-                if (currentSettings !== previousSettings) {
-                    previousSettings = currentSettings;
-                    await updateSettings(uid, JSON.parse(currentSettings));
-                }
-            };
-
-            const observer = new MutationObserver(() => {
-                checkAndUpdate();
-            });
-
-            observer.observe(document.body, {
-                childList: true,
-                subtree: true
-            });
-
-            window.addEventListener('storage', (event) => {
-                if (event.key === 'notes') {
-                    previousNotes = event.newValue;
-                    updateNotes(uid, JSON.parse(event.newValue));
-                    if (typeof window.renderNotes === 'function') window.renderNotes();
-                } else if (event.key === 'settings') {
-                    previousSettings = event.newValue;
-                    updateSettings(uid, JSON.parse(event.newValue));
-                    if (typeof window.loadSettings === 'function') window.loadSettings();
-                }
-            });
-
-            checkAndUpdate();
-        }
-
         let topInitialized = false;
 
         async function initWithUid(uid) {
@@ -251,15 +215,20 @@
 
             await checkAndCreateDocuments(uid);
 
-            // Один раз обновляем интерфейс сразу после получения ответа с сервера
-            if (typeof window.loadSettings === 'function') {
-                window.loadSettings();
-            }
-            if (typeof window.renderNotes === 'function') {
-                window.renderNotes();
+            if (typeof window.setAppStateFromDB === 'function') {
+                window.setAppStateFromDB(cachedNotes, cachedSettings);
+            } else {
+                if (typeof window.loadSettings === 'function') window.loadSettings();
+                if (typeof window.renderNotes === 'function') window.renderNotes();
             }
 
-            startLocalStorageWatcher(uid);
+            // Если пользователь успел что-то изменить до завершения инициализации — досылаем в базу
+            if (pendingNotes !== null) {
+                updateNotes(cachedUid, pendingNotes);
+            }
+            if (pendingSettings !== null) {
+                updateSettings(cachedUid, pendingSettings);
+            }
         }
 
         function initialize() {
@@ -659,11 +628,48 @@
     let draggingNote = null;
     let currentSearchValue = '';
     let editingIndex = null;
+    let appNotes = (() => {
+        try {
+            const raw = JSON.parse(localStorage.getItem('notes'));
+            return Array.isArray(raw) ? raw : [];
+        } catch (e) {
+            return [];
+        }
+    })();
+    let appSettings = (() => {
+        try {
+            const raw = JSON.parse(localStorage.getItem('settings'));
+            return (raw && typeof raw === 'object' && !Array.isArray(raw)) ? raw : {};
+        } catch (e) {
+            return {};
+        }
+    })();
+
+    function saveAndSyncNotes() {
+        localStorage.setItem('notes', JSON.stringify(appNotes));
+        if (typeof window.syncNotesToDB === 'function') {
+            window.syncNotesToDB(appNotes);
+        }
+    }
+
+    window.setAppStateFromDB = function(dbNotes, dbSettings) {
+        if (Array.isArray(dbNotes)) {
+            appNotes = dbNotes.map(n => ({ text: String(n.text || ''), isFavorite: Boolean(n.isFavorite) }));
+            localStorage.setItem('notes', JSON.stringify(appNotes));
+        }
+        if (dbSettings && typeof dbSettings === 'object' && !Array.isArray(dbSettings)) {
+            appSettings = { ...dbSettings };
+            localStorage.setItem('settings', JSON.stringify(appSettings));
+        } else {
+            appSettings = {};
+        }
+        loadSettings();
+        renderNotes();
+    };
 
     function updateStarColors() {
-        const notesData = JSON.parse(localStorage.getItem('notes')) || [];
         const notes = document.querySelectorAll('.note');
-        notes.forEach((note, index) => {
+        notes.forEach((note) => {
             const starButton = note.querySelector('.favorite-button .icon');
             if (starButton) {
                 starButton.style.color = document.getElementById('textColor').value;
@@ -675,9 +681,9 @@
 
     function renderNotes() {
         const prevScrollTop = notesContainer.scrollTop;
-        const notes = JSON.parse(localStorage.getItem('notes')) || [];
+        const notes = appNotes;
         notesList.innerHTML = '';
-        const settings = JSON.parse(localStorage.getItem('settings')) || {};
+        const settings = appSettings || {};
         const noteBgColor = settings.noteBgColor || '#ffffff';
         const textColor = settings.textColor || '#333333';
 
@@ -856,12 +862,11 @@
             const targetIndex = Number(mouseTargetNote.dataset.index);
 
             if (!Number.isNaN(draggedIndex) && !Number.isNaN(targetIndex) && draggedIndex !== targetIndex) {
-                const notes = JSON.parse(localStorage.getItem('notes')) || [];
-                const draggedNote = notes[draggedIndex];
+                const draggedNote = appNotes[draggedIndex];
                 if (draggedNote) {
-                    notes.splice(draggedIndex, 1);
-                    notes.splice(targetIndex, 0, draggedNote);
-                    localStorage.setItem('notes', JSON.stringify(notes));
+                    appNotes.splice(draggedIndex, 1);
+                    appNotes.splice(targetIndex, 0, draggedNote);
+                    saveAndSyncNotes();
                     renderNotes();
                 }
             }
@@ -1015,12 +1020,11 @@
             const targetIndex = Number(touchTargetNote.dataset.index);
 
             if (!Number.isNaN(draggedIndex) && !Number.isNaN(targetIndex) && draggedIndex !== targetIndex) {
-                const notes = JSON.parse(localStorage.getItem('notes')) || [];
-                const draggedNote = notes[draggedIndex];
+                const draggedNote = appNotes[draggedIndex];
                 if (draggedNote) {
-                    notes.splice(draggedIndex, 1);
-                    notes.splice(targetIndex, 0, draggedNote);
-                    localStorage.setItem('notes', JSON.stringify(notes));
+                    appNotes.splice(draggedIndex, 1);
+                    appNotes.splice(targetIndex, 0, draggedNote);
+                    saveAndSyncNotes();
                     renderNotes();
                 }
             }
@@ -1042,9 +1046,8 @@
     }
 
     function editNote(index) {
-        const notes = JSON.parse(localStorage.getItem('notes'));
         const noteInput = document.getElementById('noteInput');
-        noteInput.value = notes[index].text;
+        noteInput.value = appNotes[index].text;
         editingIndex = index;
         document.querySelector('button[onclick="addNote()"]').style.display = 'none';
         document.querySelector('button[onclick="changeNote()"]').style.display = 'block';
@@ -1055,9 +1058,8 @@
         const noteText = noteInput.value;
 
         if (noteText && editingIndex !== null) {
-            const notes = JSON.parse(localStorage.getItem('notes'));
-            notes[editingIndex].text = noteText;
-            localStorage.setItem('notes', JSON.stringify(notes));
+            appNotes[editingIndex].text = noteText;
+            saveAndSyncNotes();
             noteInput.value = '';
             editingIndex = null;
             document.querySelector('button[onclick="addNote()"]').style.display = 'block';
@@ -1070,20 +1072,18 @@
         const noteInput = document.getElementById('noteInput');
         const noteText = noteInput.value;
         if (noteText) {
-            const notes = JSON.parse(localStorage.getItem('notes')) || [];
-            notes.push({ text: noteText, isFavorite: false });
-            localStorage.setItem('notes', JSON.stringify(notes));
+            appNotes.push({ text: noteText, isFavorite: false });
+            saveAndSyncNotes();
             noteInput.value = '';
             renderNotes();
         }
     }
 
     function toggleFavorite(index, button) {
-        const notes = JSON.parse(localStorage.getItem('notes'));
-        notes[index].isFavorite = !notes[index].isFavorite;
-        localStorage.setItem('notes', JSON.stringify(notes));
+        appNotes[index].isFavorite = !appNotes[index].isFavorite;
+        saveAndSyncNotes();
 
-        const isFavorite = notes[index].isFavorite;
+        const isFavorite = appNotes[index].isFavorite;
         const starIcon = button.querySelector('.icon');
 
         starIcon.style.color = document.getElementById('textColor').value;
@@ -1140,7 +1140,7 @@
 
     function searchNotes() {
         const searchValue = searchInput.value.toLowerCase();
-        const notes = JSON.parse(localStorage.getItem('notes')) || [];
+        const notes = appNotes;
 
         const filteredNotes = notes
             .filter(note => note.text && note.text.toLowerCase().includes(searchValue))
@@ -1149,7 +1149,7 @@
         currentSearchValue = searchInput.value;
 
         notesList.innerHTML = '';
-        const settings = JSON.parse(localStorage.getItem('settings')) || {};
+        const settings = appSettings || {};
         const noteBgColor = settings.noteBgColor || '#ffffff';
         const textColor = settings.textColor || '#333333';
 
@@ -1186,15 +1186,14 @@
     }
 
     function deleteNote(index) {
-        const notes = JSON.parse(localStorage.getItem('notes'));
         if (editingIndex === index) {
             editingIndex = null;
             document.getElementById('noteInput').value = '';
             document.querySelector('button[onclick="addNote()"]').style.display = 'block';
             document.querySelector('button[onclick="changeNote()"]').style.display = 'none';
         }
-        notes.splice(index, 1);
-        localStorage.setItem('notes', JSON.stringify(notes));
+        appNotes.splice(index, 1);
+        saveAndSyncNotes();
         renderNotes();
     }
 
@@ -1205,8 +1204,8 @@
     }
 
     function loadSettings() {
-        const settings = JSON.parse(localStorage.getItem('settings'));
-        if (settings) {
+        const settings = appSettings;
+        if (settings && Object.keys(settings).length > 0) {
             document.body.style.backgroundColor = settings.bgColor || '#f4f4f4';
             document.body.style.color = settings.textColor || '#333';
 
@@ -1233,7 +1232,7 @@
     }
 
     function saveSettings() {
-        const settings = {
+        appSettings = {
             bgColor: document.getElementById('bgColor').value,
             buttonColor: document.getElementById('buttonColor').value,
             noteBgColor: document.getElementById('noteBgColor').value,
@@ -1241,7 +1240,10 @@
             buttonTextColor: document.getElementById('buttonTextColor').value,
             h1Color: document.querySelector('h1').style.color
         };
-        localStorage.setItem('settings', JSON.stringify(settings));
+        localStorage.setItem('settings', JSON.stringify(appSettings));
+        if (typeof window.syncSettingsToDB === 'function') {
+            window.syncSettingsToDB(appSettings);
+        }
     }
 
     document.addEventListener('DOMContentLoaded', () => {
@@ -1293,12 +1295,10 @@
             note.style.backgroundColor = noteBgColor;
         });
 
-        const settings = JSON.parse(localStorage.getItem('settings')) || {};
-        settings.noteBgColor = noteBgColor;
-        localStorage.setItem('settings', JSON.stringify(settings));
+        appSettings.noteBgColor = noteBgColor;
+        localStorage.setItem('settings', JSON.stringify(appSettings));
 
-        const notesData = JSON.parse(localStorage.getItem('notes')) || [];
-        notesData.forEach((note, index) => {
+        appNotes.forEach((note, index) => {
             if (notes[index]) {
                 const starButton = notes[index].querySelector('.favorite-button .icon');
                 if (starButton) {
@@ -1314,15 +1314,13 @@
         const textColor = document.getElementById('textColor').value;
         const notes = document.querySelectorAll('.note div');
         document.documentElement.style.setProperty('--note-text-color', textColor);
-        const settings = JSON.parse(localStorage.getItem('settings')) || {};
-        settings.textColor = textColor;
-        localStorage.setItem('settings', JSON.stringify(settings));
+        appSettings.textColor = textColor;
+        localStorage.setItem('settings', JSON.stringify(appSettings));
         notes.forEach(note => {
             note.style.color = textColor;
         });
 
-        const notesData = JSON.parse(localStorage.getItem('notes')) || [];
-        notesData.forEach((note, index) => {
+        appNotes.forEach((note, index) => {
             const starButton = document.querySelectorAll('.favorite-button .icon')[index];
             if (starButton) {
                 starButton.style.color = document.getElementById('textColor').value;
@@ -1377,6 +1375,7 @@
 
         settingsModal.style.backgroundColor = defaultSettings.bgColor;
 
+        appSettings = {};
         localStorage.removeItem('settings');
 
         renderNotes();
