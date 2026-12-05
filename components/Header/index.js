@@ -16,7 +16,9 @@ export default function Header() {
   const handleSignOut = async () => {
     try {
       await signOut(auth);
-      localStorage.clear();
+      ['login', 's', 't', 'sud', 'record', 'score2048', 'notes', 'settings'].forEach((key) => {
+         localStorage.removeItem(key);
+      });
       push('/auth');
     } catch (error) {
       console.error('Ошибка выхода:', error);
