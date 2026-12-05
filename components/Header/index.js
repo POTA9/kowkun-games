@@ -26,10 +26,12 @@ export default function Header() {
   };
 
   const handleNotes = () => {
+    setDropdownOpen(false)
     push('/Top.html');
   };
 
   const handleRecords = () => {
+    setDropdownOpen(false)
     push('/records');
   };
 
