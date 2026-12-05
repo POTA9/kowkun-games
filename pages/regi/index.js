@@ -7,6 +7,7 @@ import { useEffect, useState, useRef } from 'react';
 import { ToastContainer, toast } from 'react-toastify';
 import styles from './Regi.module.sass';
 import { setDoc, doc } from "firebase/firestore";
+import 'react-toastify/dist/ReactToastify.css';
 
 export default function Regi() {
   const { push } = useRouter();

@@ -9,6 +9,7 @@ import { ToastContainer, toast } from 'react-toastify';
 import { doc, getDoc } from "firebase/firestore";
 import 'react-toastify/dist/ReactToastify.css';
 
+
 export default function AuthPage() {
   const { push } = useRouter();
   const [formData, setFormData] = useState({});
