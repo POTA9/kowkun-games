@@ -317,9 +317,11 @@
             context.fillRect(3 * grid + 1, canvas.height - grid, grid - 2, grid - 1);
             context.font = grid / 8 + 'px monospace';
             context.fillStyle = '#9966FF';
-            context.fillText('Докуп', 3 * grid + grid / 2, canvas.height - ((2 * grid) - grid * 3 / 2 + grid / 8));
+            context.fillText('Докуп карт', 3 * grid + grid / 2, canvas.height - ((2 * grid) - grid * 3 / 2 + grid / 4));
+            context.fillText('Цена: ' + Math.floor(30 / bost4) , 3 * grid + grid / 2, canvas.height - ((2 * grid) - grid * 3 / 2 + grid / 12));
             context.fillStyle = '#CC5500';
-            context.fillText(g + '/' + Math.floor(30 / bost4) + ' Золото', 3 * grid + grid / 2, canvas.height - ((2 * grid) - grid * 3 / 2 - grid / 8));
+            
+            context.fillText( 'Золото: ' + g, 3 * grid + grid / 2, canvas.height - ((2 * grid) - grid * 3 / 2 - grid / 8));
 
             context.fillStyle = '#000';
             context.fillRect(3 * grid + 1, canvas.height - 2 * grid, grid - 2, grid - 1);
