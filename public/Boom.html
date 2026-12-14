@@ -2,6 +2,7 @@
 <html lang="ru">
 <head>
     <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
     <link rel="icon" type="image/png" href="/kowkun-games/favicon.png?v=2" />
     <style>
   html, body {
@@ -126,14 +127,17 @@
         const canvas = document.getElementById('game');
         const context = canvas.getContext('2d');
 
-        const grid = 50;
+          const clientW = document.documentElement.clientWidth - 32;
+        const clientH = document.documentElement.clientHeight - 32;
+        const grid = Math.max(25, Math.min(50, Math.floor(Math.min(clientW, clientH) / 20)));
         function getRandomInt(min, max) {
             return Math.floor(Math.random() * (max - min)) + min;
         }
 
-        const w = Math.floor(document.documentElement.clientWidth / grid);
-        const h = Math.floor(document.documentElement.clientHeight / grid);
 
+
+        const w = Math.floor(clientW / grid);
+        const h = Math.floor(clientH / grid);
         canvas.width = w * grid;
         canvas.height = h * grid;
 
