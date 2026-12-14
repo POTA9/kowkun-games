@@ -576,9 +576,9 @@
                 sessionChanged = true;
                 localStorage.setItem('sud', sudRecord);
                 saveRecordToDB(sudRecord, true);
-                openEndModal(false, `Жизни закончились. Открытых клеток в следующей игре: ${prev} + 1`);
+                openEndModal(false, `Открытых клеток в следующей игре: ${prev} + 1`);
             } else {
-                openEndModal(false, 'Жизни закончились. Попробуйте ещё раз!');
+                openEndModal(false, 'Попробуйте ещё раз!');
             }
         }
 
