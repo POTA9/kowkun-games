@@ -127,8 +127,8 @@
         const canvas = document.getElementById('game');
         const context = canvas.getContext('2d');
 
-          const clientW = document.documentElement.clientWidth - 32;
-        const clientH = document.documentElement.clientHeight - 32;
+          const clientW = document.documentElement.clientWidth - 20;
+        const clientH = document.documentElement.clientHeight - 20;
         const grid = Math.max(25, Math.min(50, Math.floor(Math.min(clientW, clientH) / 20)));
         function getRandomInt(min, max) {
             return Math.floor(Math.random() * (max - min)) + min;
