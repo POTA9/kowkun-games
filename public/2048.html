@@ -25,6 +25,10 @@
             overflow: hidden;
             cursor: none;
         }
+        html.game-over, body.game-over,
+        .gameover-modal {
+            cursor: default;
+        }
         body {
             display: flex;
             flex-direction: column;
@@ -91,37 +95,76 @@
         .tile.merged {
             animation: pop 0.25s ease-in-out;
         }
-        .game-over-overlay {
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background: rgba(0, 0, 0, 0.7);
-            display: flex;
-            flex-direction: column;
+        .gameover-modal {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.82);
+            backdrop-filter: blur(4px);
+            display: none;
             align-items: center;
             justify-content: center;
-            z-index: 10;
-            border-radius: 2vmin;
+            z-index: 1000;
+            padding: 20px;
+            touch-action: manipulation;
         }
-        .game-over {
-            color: #ff66FF;
-            margin: 2vmin;
+        .gameover-modal.show {
+            display: flex;
+        }
+        .gameover-card {
+            background: #141418;
+            border: 2px solid #9966FF;
+            border-radius: 16px;
+            padding: 26px 22px;
+            width: 100%;
+            max-width: 320px;
             text-align: center;
-            font-size: 4vmin;
-            font-weight: bold;
+            color: #ffffff;
+            box-shadow: 0 0 28px rgba(153, 102, 255, 0.32);
         }
-        .restart {
-            color: #9966FF;
+        .gameover-card.win {
+            border-color: #66CCFF;
+            box-shadow: 0 0 28px rgba(102, 204, 255, 0.35);
+        }
+        .gameover-title {
+            font-size: 26px;
+            font-weight: 700;
+            margin: 0 0 14px;
+            color: #FF66FF;
+        }
+        .gameover-card.win .gameover-title {
+            color: #e0ffff;
+        }
+        .gameover-stats {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            margin-bottom: 22px;
+            font-size: 16px;
+            color: #dcdcf5;
+        }
+        .gameover-stats strong {
+            color: #e0ffff;
+        }
+        .restart-btn {
+            width: 100%;
+            padding: 13px 18px;
+            border: none;
+            border-radius: 12px;
+            background: linear-gradient(135deg, #FF66FF, #9966FF);
+            color: #ffffff;
+            font-family: Arial, sans-serif;
+            font-size: 16px;
+            font-weight: 700;
             cursor: pointer;
-            margin: 2vmin;
-            text-decoration: underline;
-            font-size: 3vmin;
-            padding: 2vmin 4vmin;
-            background: rgba(0, 0, 0, 0.8);
-            border-radius: 1vmin;
-            border: 1px solid #9966FF;
+            touch-action: manipulation;
+            transition: transform 0.1s ease, opacity 0.15s ease;
+        }
+        .gameover-card.win .restart-btn {
+            background: linear-gradient(135deg, #66CCFF, #9966FF);
+        }
+        .restart-btn:active {
+            transform: scale(0.97);
+            opacity: 0.9;
         }
         @keyframes appear {
             0% { transform: scale(0); }
@@ -143,10 +186,17 @@
         </div>
         <div class="board-container">
             <div class="board" id="board"></div>
-            <div class="game-over-overlay" id="gameOverOverlay" style="display: none;">
-                <div class="game-over" id="gameOver"></div>
-                <div class="restart" id="restartButton">Играть снова</div>
+        </div>
+    </div>
+
+    <div class="gameover-modal" id="gameOverOverlay" role="dialog" aria-modal="true">
+        <div class="gameover-card" id="gameOverCard">
+            <h2 class="gameover-title" id="gameOver">ИГРА ОКОНЧЕНА!</h2>
+            <div class="gameover-stats">
+                <span>Счёт: <strong id="finalScore">0</strong></span>
+                <span>Рекорд: <strong id="finalRecord">0</strong></span>
             </div>
+            <button class="restart-btn" id="restartButton" type="button">Начать заново</button>
         </div>
     </div>
 
@@ -291,6 +341,11 @@
         let boardElement, boardContainer;
         const scoreBar = document.getElementById('scoreBar');
         const recordBar = document.getElementById('recordBar');
+        const gameOverOverlay = document.getElementById('gameOverOverlay');
+        const gameOverCard = document.getElementById('gameOverCard');
+        const gameOverTitle = document.getElementById('gameOver');
+        const finalScoreEl = document.getElementById('finalScore');
+        const finalRecordEl = document.getElementById('finalRecord');
         const restartButton = document.getElementById('restartButton');
 
         let scoreInitialized = false;
@@ -362,6 +417,17 @@
             recordBar.textContent = `Рекорд: ${bestScore}`;
         }
 
+        function showEndModal(isWin) {
+            gameOver = true;
+            gameOverCard.classList.toggle('win', isWin);
+            gameOverTitle.textContent = isWin ? 'ПОБЕДА!' : 'ИГРА ОКОНЧЕНА!';
+            finalScoreEl.textContent = score;
+            finalRecordEl.textContent = bestScore;
+            gameOverOverlay.classList.add('show');
+            document.documentElement.classList.add('game-over');
+            document.body.classList.add('game-over');
+        }
+
         function calculateBoardSize() {
             const screenWidth = window.innerWidth;
             const screenHeight = window.innerHeight - 70;
@@ -387,10 +453,12 @@
             gameOver = false;
             isMoving = false;
             tiles = {};
+            document.documentElement.classList.remove('game-over');
+            document.body.classList.remove('game-over');
             updateScoreDisplay();
 
-            document.getElementById('gameOver').textContent = '';
-            document.getElementById('gameOverOverlay').style.display = 'none';
+            gameOverOverlay.classList.remove('show');
+            gameOverCard.classList.remove('win');
 
             boardContainer = document.querySelector('.board-container');
             boardElement = document.getElementById('board');
@@ -554,13 +622,9 @@
                 addRandomTile(true);
 
                 if (checkWin()) {
-                    document.getElementById('gameOver').textContent = 'ПОБЕДА!';
-                    document.getElementById('gameOverOverlay').style.display = 'flex';
-                    gameOver = true;
+                    showEndModal(true);
                 } else if (checkGameOver()) {
-                    document.getElementById('gameOver').textContent = 'ИГРА ОКОНЧЕНА!';
-                    document.getElementById('gameOverOverlay').style.display = 'flex';
-                    gameOver = true;
+                    showEndModal(false);
                 }
             }
 
@@ -596,11 +660,25 @@
             return true;
         }
 
-        restartButton.addEventListener('click', () => {
+        restartButton.addEventListener('click', (e) => {
+            e.stopPropagation();
+            initBoard();
+        });
+        restartButton.addEventListener('touchstart', (e) => {
+            e.stopPropagation();
+        });
+        restartButton.addEventListener('touchend', (e) => {
+            e.stopPropagation();
+            e.preventDefault();
             initBoard();
         });
 
         document.addEventListener('keydown', (e) => {
+            if (gameOver && (e.key === 'Enter' || e.keyCode === 32)) {
+                e.preventDefault();
+                initBoard();
+                return;
+            }
             switch (e.key) {
                 case 'ArrowLeft': move('left'); break;
                 case 'ArrowRight': move('right'); break;
@@ -613,12 +691,13 @@
         let touchStartY = 0;
 
         document.addEventListener('touchstart', (e) => {
+            if (gameOver) return;
             touchStartX = e.touches[0].clientX;
             touchStartY = e.touches[0].clientY;
         });
 
         document.addEventListener('touchend', (e) => {
-            if (!touchStartX || !touchStartY) return;
+            if (gameOver || !touchStartX || !touchStartY) return;
 
             const touchEndX = e.changedTouches[0].clientX;
             const touchEndY = e.changedTouches[0].clientY;

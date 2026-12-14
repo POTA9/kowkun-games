@@ -93,6 +93,9 @@ export default function Records() {
   return (
     <MainLayout>
       <div className={styles.pageContainer}>
+        <div className={styles.hero}>
+          <h1 className={styles.pageTitle}>Рекорды</h1>
+        </div>
         <div className={styles.rec}>
           {records.map((table, tableIndex) => (
             table.length > 0 && (

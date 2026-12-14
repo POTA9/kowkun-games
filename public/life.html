@@ -81,6 +81,8 @@
 
         let isPlaying = false;
         let rAF = null;
+        let isMouseDrawing = false;
+        let hasDragged = false;
 
         const loop = () => {
             if (!isPlaying) return;
@@ -90,6 +92,10 @@
         };
 
         document.onclick = () => {
+            if (hasDragged) {
+                hasDragged = false;
+                return;
+            }
             if (!isPlaying) {
                 isPlaying = true;
                 rAF = requestAnimationFrame(loop);
@@ -132,9 +138,33 @@
         let lastTouchTime = 0;
         const activeTouches = new Map();
 
+        canvas.addEventListener('mousedown', (event) => {
+            if (Date.now() - lastTouchTime < 500) return;
+            if (event.button !== 0) return;
+
+            isMouseDrawing = true;
+            hasDragged = false;
+
+            const rect = canvas.getBoundingClientRect();
+            const x = Math.floor((event.clientX - rect.left) / grid);
+            const y = Math.floor((event.clientY - rect.top) / grid);
+            if (!inBounds(x, y)) return;
+
+            a[y][x] = 1;
+            prevMouseX = x;
+            prevMouseY = y;
+            drawGrid();
+        });
+
         canvas.addEventListener('mousemove', (event) => {
             // Игнорируем эмулированные mousemove после касаний на телефоне
             if (Date.now() - lastTouchTime < 500) return;
+            if (!isMouseDrawing || (event.buttons & 1) === 0) {
+                isMouseDrawing = false;
+                prevMouseX = undefined;
+                prevMouseY = undefined;
+                return;
+            }
 
             const rect = canvas.getBoundingClientRect();
             const x = Math.floor((event.clientX - rect.left) / grid);
@@ -142,6 +172,9 @@
             if (!inBounds(x, y)) return;
 
             if (prevMouseX !== undefined && prevMouseY !== undefined) {
+                if (x !== prevMouseX || y !== prevMouseY) {
+                    hasDragged = true;
+                }
                 drawLine(prevMouseX, prevMouseY, x, y);
             } else {
                 a[y][x] = 1;
@@ -150,6 +183,14 @@
             prevMouseX = x;
             prevMouseY = y;
             drawGrid();
+        });
+
+        window.addEventListener('mouseup', (event) => {
+            if (event.button === 0) {
+                isMouseDrawing = false;
+                prevMouseX = undefined;
+                prevMouseY = undefined;
+            }
         });
 
         canvas.addEventListener('mouseleave', () => {

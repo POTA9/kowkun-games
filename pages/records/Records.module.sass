@@ -1,8 +1,10 @@
 .rec
-  min-height: calc(100vh - 140px)
-  background: linear-gradient(135deg, #e0f7fa 0%, #c5cae9 100%)
-  padding: 3rem 1rem 2rem 1rem
-  margin-top: 100px
+  background: transparent
+  padding: 0 1rem
+  margin: 0 auto
+  width: 100%
+  max-width: 1520px
+  box-sizing: border-box
   display: flex
   flex-wrap: wrap
   gap: 2rem
@@ -41,11 +43,29 @@
     color: #2c3e50
     font-weight: 500
 
-// Добавляем общий контейнер для фона
+// Добавляем общий контейнер для фона (отступы как в Home.module.sass)
 .pageContainer
-  min-height: 100vh
+  min-height: calc(100vh - 140px)
   background: linear-gradient(135deg, #e0f7fa 0%, #c5cae9 100%)
-  padding-top: 70px // Компенсируем высоту хедера
+  padding: 2rem 1rem
+  margin-top: 70px // Отступ для фиксированного хедера
+
+.hero
+  text-align: center
+  margin-bottom: 3rem
+  padding: 1rem
+
+.pageTitle
+  font-size: 2.5rem
+  font-weight: 700
+  color: #2c3e50
+  margin: 0
+  background: linear-gradient(135deg, #0b53a5 0%, #673ab7 100%)
+  -webkit-background-clip: text
+  -webkit-text-fill-color: transparent
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1)
+  user-select: none
+  -webkit-user-select: none
 
 .table
   background: linear-gradient(145deg, #ffffff 0%, #f8f9fa 100%)
@@ -152,12 +172,19 @@
 // Медиа-запросы для мобильных устройств
 @media (max-width: 768px)
   .pageContainer
-    padding-top: 60px // Компенсируем высоту хедера на планшетах
+    padding: 1rem 0.5rem
+    margin-top: 60px
+    min-height: calc(100vh - 120px)
+  
+  .hero
+    margin-bottom: 2rem
+    padding: 0.5rem
+  
+  .pageTitle
+    font-size: 2rem
   
   .rec
-    padding: 2.5rem 0.5rem 1.5rem 0.5rem
-    margin-top: 80px
-    min-height: calc(100vh - 120px)
+    padding: 0 0.5rem
     gap: 1.5rem
   
   .table
@@ -176,11 +203,15 @@
 
 @media (max-width: 480px)
   .pageContainer
-    padding-top: 50px // Компенсируем высоту хедера на мобильных
+    padding: 0.5rem
+    margin-top: 50px
+  
+  .pageTitle
+    font-size: 1.8rem
   
   .rec
-    padding: 2rem 0.5rem 1rem 0.5rem
-    margin-top: 70px
+    padding: 0
+    gap: 1rem
   
   .table
     padding: 1.2rem
@@ -196,11 +227,11 @@
 
 @media (max-width: 360px)
   .pageContainer
-    padding-top: 50px
+    padding: 0.5rem
+    margin-top: 50px
   
   .rec
-    padding: 1.5rem 0.2rem 0.5rem 0.2rem
-    margin-top: 60px
+    padding: 0
   
   .table
     padding: 1rem
