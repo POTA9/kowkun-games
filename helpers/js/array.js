@@ -4,7 +4,7 @@ export let array = [
     { name: 'Пятнашки', link: '/kowkun-games/Tag.html', icon: '🧩', caption: 'Классическая головоломка на логику - соберите числа по порядку' },
     { name: 'Сапёр', link: '/kowkun-games/Boom.html', icon: '💣', caption: 'Осторожно! Мины вокруг. Проявите стратегию и внимание к деталям' },
     { name: 'Вордли', link: '/kowkun-games/Wordle.html', icon: '🔠', caption: 'Отгадайте секретное слово из 5 букв за 6 попыток в этой увлекательной словесной игре' },
-    { name: 'Лабиринт', link: '/kowkun-games/Maze.html', icon: '🧭', caption: 'Гонка на время через случайные лабиринты - кто быстрее найдет выход?' },
+    { name: 'Лабиринт', link: '/kowkun-games/Maze.html', icon: '🧭', caption: 'Гонка через случайные лабиринты - кто быстрее найдет выход?' },
     { name: 'Шашки', link: '/kowkun-games/Checkers.html', icon: '⚫', caption: 'Классическая битва шашек - перехитрите противника и станьте королём' },
     { name: 'Шахматы', link: '/kowkun-games/Chess.html', icon: '♟️', caption: 'Сражение умов на 64 клетках: классика и Шахматы Фишера' },
     { name: 'Четыре масти', link: '/kowkun-games/Suit.html', localStorageName: 't', icon: '🃏', caption: 'Уникальная карточная битва с четырьмя разными стилями игры' },
