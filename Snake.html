@@ -102,6 +102,17 @@
             border: 1px solid rgba(255, 255, 255, 0.25);
             color: #ffffff;
         }
+        .gameover-stats {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            margin: 0 0 22px;
+            font-size: 1rem;
+            color: rgba(255, 255, 255, 0.85);
+        }
+        .gameover-stats strong {
+            color: #00ff88;
+        }
     </style>
 </head>
 <body>
@@ -117,6 +128,20 @@
     </div>
 
     <canvas id="game"></canvas>
+
+    <div id="gameOverModal" class="mode-modal" style="display: none;">
+        <div class="mode-card">
+            <h2 id="gameOverTitle">Игра окончена</h2>
+            <div class="gameover-stats">
+                <span>Очки: <strong id="finalScore">0</strong></span>
+                <span>Рекорд: <strong id="finalRecord">0</strong></span>
+            </div>
+            <div class="mode-buttons">
+                <button class="mode-btn human" id="restartBtn" type="button">Начать заново</button>
+                <button class="mode-btn bot" id="changeModeBtn" type="button">Выбрать режим</button>
+            </div>
+        </div>
+    </div>
 
     <script type="module">
         import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-app.js";
@@ -552,10 +577,59 @@
             context.globalAlpha = 1;
         }
 
-        function showGameOver() {
+        const gameOverModal = document.getElementById('gameOverModal');
+        const gameOverTitle = document.getElementById('gameOverTitle');
+        const finalScoreEl = document.getElementById('finalScore');
+        const finalRecordEl = document.getElementById('finalRecord');
+        const restartBtn = document.getElementById('restartBtn');
+        const changeModeBtn = document.getElementById('changeModeBtn');
+
+        function resetSnakeState() {
+            snake.x = getRandomInt(0, w) * grid;
+            snake.y = getRandomInt(0, h) * grid;
+            snake.cells = [];
+            snake.maxCells = 4;
+            snake.dx = grid;
+            snake.dy = 0;
+            score = 0;
+            lastTime = 0;
+            spawnApple();
+        }
+
+        function showGameOver(isWin = false) {
             cancelAnimationFrame(rAF);
             gameOver = true;
+            document.body.classList.remove('playing');
+            gameOverTitle.textContent = isWin ? 'Победа!' : 'Игра окончена';
+            finalScoreEl.textContent = score;
+            finalRecordEl.textContent = s;
+            gameOverModal.style.display = 'flex';
         }
+
+        function restartGame() {
+            cancelAnimationFrame(rAF);
+            resetSnakeState();
+            gameOver = false;
+            gameStarted = true;
+            gameOverModal.style.display = 'none';
+            document.body.classList.add('playing');
+            rAF = requestAnimationFrame(loop);
+        }
+
+        restartBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            restartGame();
+        });
+        changeModeBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            cancelAnimationFrame(rAF);
+            resetSnakeState();
+            gameOver = false;
+            gameStarted = false;
+            gameOverModal.style.display = 'none';
+            canvas.style.display = 'none';
+            modeModal.style.display = 'flex';
+        });
 
         let lastTime = 0;
         const fixedTimeStep = 1000 / 8;
@@ -582,7 +656,8 @@
             }
 
             if (snake.maxCells >= w * h) {
-                showGameOver();
+                showGameOver(true);
+                return;
             }
 
             context.clearRect(0, 0, canvas.width, canvas.height);
@@ -626,14 +701,8 @@
 
                 for (let i = index + 1; i < snake.cells.length; i++) {
                     if (cell.x === snake.cells[i].x && cell.y === snake.cells[i].y) {
-                        snake.x = getRandomInt(0, w) * grid;
-                        snake.y = getRandomInt(0, h) * grid;
-                        snake.cells = [];
-                        snake.maxCells = 4;
-                        score = 0;
-                        snake.dx = grid;
-                        snake.dy = 0;
-                        spawnApple();
+                        showGameOver(false);
+                        return;
                     }
                 }
             });
@@ -641,7 +710,10 @@
             showScore();
         }
 
+        let controlsEnabled = false;
         function enableControls() {
+            if (controlsEnabled) return;
+            controlsEnabled = true;
             if ('ontouchstart' in window || navigator.maxTouchPoints > 0 || navigator.msMaxTouchPoints > 0) {
                 document.addEventListener('touchstart', handleTouchStart, false);
                 document.addEventListener('touchmove', handleTouchMove, false);
@@ -694,7 +766,14 @@
         }
 
         document.addEventListener('keydown', function (e) {
-            if (gameOver || !gameStarted || isBot) return;
+            if (gameOver) {
+                if (e.key === 'Enter' || e.keyCode === 32) {
+                    e.preventDefault();
+                    restartGame();
+                }
+                return;
+            }
+            if (!gameStarted || isBot) return;
 
             if (e.which === 37 && snake.dx === 0) {
                 snake.dx = -grid;

@@ -47,6 +47,7 @@
             justify-content: center;
             z-index: 1000;
             padding: 20px;
+            touch-action: manipulation;
         }
         .mode-card {
             background: #141418;
@@ -82,6 +83,7 @@
             font-size: 1.05rem;
             font-weight: 600;
             cursor: pointer;
+            touch-action: manipulation;
             transition: transform 0.15s ease, box-shadow 0.2s ease;
         }
         .mode-btn:active {
@@ -95,6 +97,22 @@
             background: linear-gradient(135deg, #FF66FF, #9966FF);
             color: #ffffff;
         }
+        .mode-btn.secondary {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            color: #ffffff;
+        }
+        .win-stats {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            margin: 0 0 22px;
+            font-size: 1rem;
+            color: rgba(255, 255, 255, 0.85);
+        }
+        .win-stats strong {
+            color: #FF66FF;
+        }
     </style>
 </head>
 <body>
@@ -103,13 +121,27 @@
             <h2>Пятнашки</h2>
             <p>Выберите режим сборки</p>
             <div class="mode-buttons">
-                <button class="mode-btn normal" id="normalModeBtn">По порядку</button>
-                <button class="mode-btn hard" id="hardModeBtn">Случайный порядок</button>
+                <button class="mode-btn normal" id="normalModeBtn" type="button">По порядку</button>
+                <button class="mode-btn hard" id="hardModeBtn" type="button">Случайный порядок</button>
             </div>
         </div>
     </div>
 
     <canvas id="game"></canvas>
+
+    <div id="winModal" class="mode-modal" style="display: none; background: rgba(0, 0, 0, 0.82); backdrop-filter: blur(4px);" role="dialog" aria-modal="true">
+        <div class="mode-card" style="border-color: rgba(255, 102, 255, 0.45);">
+            <h2 style="color: #FF66FF;">Победа!</h2>
+            <p style="margin-bottom: 16px;">Головоломка собрана</p>
+            <div class="win-stats">
+                <span>Режим: <strong id="winModeLabel">По порядку</strong></span>
+            </div>
+            <div class="mode-buttons">
+                <button class="mode-btn hard" id="restartBtn" type="button">Начать заново</button>
+                <button class="mode-btn secondary" id="changeModeBtn" type="button">Выбрать режим</button>
+            </div>
+        </div>
+    </div>
 
     <script>
         const canvas = document.getElementById('game');
@@ -117,6 +149,10 @@
         const modeModal = document.getElementById('modeModal');
         const normalModeBtn = document.getElementById('normalModeBtn');
         const hardModeBtn = document.getElementById('hardModeBtn');
+        const winModal = document.getElementById('winModal');
+        const winModeLabel = document.getElementById('winModeLabel');
+        const restartBtn = document.getElementById('restartBtn');
+        const changeModeBtn = document.getElementById('changeModeBtn');
 
         // Учитываем отступы по 16px с каждой стороны
         const clientW = document.documentElement.clientWidth - 32;
@@ -216,11 +252,19 @@
         let b = [];
         let win = false;
         let gameStarted = false;
+        let lastHardMode = false;
         let rAF = null;
 
         function startGame(isHardMode) {
+            if (rAF) {
+                cancelAnimationFrame(rAF);
+                rAF = null;
+            }
+            lastHardMode = isHardMode;
             modeModal.style.display = 'none';
+            winModal.style.display = 'none';
             canvas.style.display = 'block';
+            context.globalAlpha = 1;
             context.clearRect(0, 0, boardW, boardH);
 
             win = false;
@@ -269,18 +313,48 @@
         hardModeBtn.addEventListener('click', () => startGame(true));
 
         function showWin() {
+            if (win) return;
             cancelAnimationFrame(rAF);
+            rAF = null;
             win = true;
-            context.fillStyle = 'black';
-            context.globalAlpha = 0.75;
-            context.fillRect(0, boardH / 2 - grid, boardW, grid * 2);
-            context.globalAlpha = 1;
-            context.fillStyle = 'white';
-            context.font = grid + 'px monospace';
-            context.textAlign = 'center';
-            context.textBaseline = 'middle';
-            context.fillText('WIN!', boardW / 2, boardH / 2);
+            winModeLabel.textContent = lastHardMode ? 'Случайный порядок' : 'По порядку';
+            winModal.style.display = 'flex';
         }
+
+        restartBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            startGame(lastHardMode);
+        });
+        restartBtn.addEventListener('touchend', (e) => {
+            e.stopPropagation();
+            e.preventDefault();
+            startGame(lastHardMode);
+        });
+
+        changeModeBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            winModal.style.display = 'none';
+            canvas.style.display = 'none';
+            gameStarted = false;
+            win = false;
+            modeModal.style.display = 'flex';
+        });
+        changeModeBtn.addEventListener('touchend', (e) => {
+            e.stopPropagation();
+            e.preventDefault();
+            winModal.style.display = 'none';
+            canvas.style.display = 'none';
+            gameStarted = false;
+            win = false;
+            modeModal.style.display = 'flex';
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if (win && (e.key === 'Enter' || e.keyCode === 32)) {
+                e.preventDefault();
+                startGame(lastHardMode);
+            }
+        });
 
         function checkWin() {
             let t = 0;

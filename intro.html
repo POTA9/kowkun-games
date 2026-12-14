@@ -27,6 +27,8 @@
             justify-content: center;
             cursor: none;
             touch-action: none;
+            user-select: none;
+            -webkit-user-select: none;
         }
     </style>
 </head>
@@ -69,6 +71,13 @@
             if (b === 0) {
                 gc = '#' + (Math.random().toString(16) + '000000').substring(2, 8).toUpperCase();
             }
+        }
+
+        function clearScreen() {
+            context.save();
+            context.setTransform(1, 0, 0, 1, 0, 0);
+            context.clearRect(0, 0, canvas.width, canvas.height);
+            context.restore();
         }
 
         function toggleMode() {
@@ -159,25 +168,85 @@
             context.fillRect(snake.x, snake.y, grid, grid);
         }
 
+        const LONG_PRESS_MS = 500;
         let lastTouchTime = 0;
+        let pressTimer = null;
+        let longPressTriggered = false;
+
+        function cancelPressTimer() {
+            if (pressTimer !== null) {
+                clearTimeout(pressTimer);
+                pressTimer = null;
+            }
+        }
+
+        function startLongPressTimer() {
+            cancelPressTimer();
+            longPressTriggered = false;
+            pressTimer = setTimeout(() => {
+                longPressTriggered = true;
+                pressTimer = null;
+                clearScreen();
+            }, LONG_PRESS_MS);
+        }
+
+        document.addEventListener('contextmenu', (e) => {
+            e.preventDefault();
+        });
 
         document.addEventListener('touchstart', (e) => {
             lastTouchTime = Date.now();
             e.preventDefault();
-            toggleMode();
+            if (e.touches.length === 1) {
+                startLongPressTimer();
+            } else {
+                cancelPressTimer();
+            }
         }, { passive: false });
 
+        document.addEventListener('touchend', (e) => {
+            lastTouchTime = Date.now();
+            cancelPressTimer();
+            if (!longPressTriggered && e.touches.length === 0) {
+                toggleMode();
+            }
+            longPressTriggered = false;
+        });
+
+        document.addEventListener('touchcancel', () => {
+            lastTouchTime = Date.now();
+            cancelPressTimer();
+            longPressTriggered = false;
+        });
+
+        document.addEventListener('mousedown', (e) => {
+            if (Date.now() - lastTouchTime < 500) return;
+            if (e.button !== 0) return;
+            startLongPressTimer();
+        });
+
+        window.addEventListener('mouseup', (e) => {
+            if (e.button === 0) {
+                cancelPressTimer();
+            }
+        });
+
+        document.addEventListener('mouseleave', () => {
+            cancelPressTimer();
+        });
+
         document.addEventListener('click', () => {
-            if (Date.now() - lastTouchTime < 400) return;
+            if (Date.now() - lastTouchTime < 500) return;
+            if (longPressTriggered) {
+                longPressTriggered = false;
+                return;
+            }
             toggleMode();
         });
 
         document.addEventListener('keydown', (e) => {
             if (e.code === 'KeyC') {
-                context.save();
-                context.setTransform(1, 0, 0, 1, 0, 0);
-                context.clearRect(0, 0, canvas.width, canvas.height);
-                context.restore();
+                clearScreen();
             }
 
             if (e.code === 'KeyN' || e.code === 'Tab') {

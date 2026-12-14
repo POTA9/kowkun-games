@@ -24,15 +24,103 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            
+            touch-action: none;
         }
         canvas {
             border: 1px solid white;
+        }
+        .gameover-modal {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.82);
+            backdrop-filter: blur(4px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            padding: 20px;
+            touch-action: manipulation;
+        }
+        .gameover-modal.show {
+            display: flex;
+        }
+        .gameover-card {
+            background: #12121e;
+            border: 2px solid #00FFFF;
+            border-radius: 16px;
+            padding: 26px 22px;
+            width: 100%;
+            max-width: 320px;
+            text-align: center;
+            color: #ffffff;
+            font-family: monospace;
+            box-shadow: 0 0 28px rgba(0, 255, 255, 0.28);
+        }
+        .gameover-card.lose {
+            border-color: #dc143c;
+            box-shadow: 0 0 28px rgba(220, 20, 60, 0.35);
+        }
+        .gameover-title {
+            font-size: 26px;
+            font-weight: 700;
+            margin: 0 0 8px;
+            color: #00FFFF;
+        }
+        .gameover-card.lose .gameover-title {
+            color: #dc143c;
+        }
+        .gameover-reason {
+            font-size: 14px;
+            color: #e0ffff;
+            margin: 0 0 18px;
+        }
+        .gameover-stats {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            margin-bottom: 22px;
+            font-size: 15px;
+            color: #dcdcf5;
+        }
+        .gameover-stats strong {
+            color: #9966FF;
+        }
+        .restart-btn {
+            width: 100%;
+            padding: 13px 18px;
+            border: none;
+            border-radius: 12px;
+            background: linear-gradient(135deg, #9966FF, #00bcd4);
+            color: #ffffff;
+            font-family: monospace;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            touch-action: manipulation;
+            transition: transform 0.1s ease, opacity 0.15s ease;
+        }
+        .gameover-card.lose .restart-btn {
+            background: linear-gradient(135deg, #dc143c, #9966FF);
+        }
+        .restart-btn:active {
+            transform: scale(0.97);
+            opacity: 0.9;
         }
     </style>
 </head>
 <body>
     <canvas id="game"></canvas>
+
+    <div id="gameOverModal" class="gameover-modal" role="dialog" aria-modal="true">
+        <div id="gameOverCard" class="gameover-card">
+            <h2 id="gameOverTitle" class="gameover-title">GAME OVER!</h2>
+            <p id="gameOverReason" class="gameover-reason"></p>
+            <div class="gameover-stats">
+                <span>Найдено мин: <strong id="finalMines">0 / 0</strong></span>
+            </div>
+            <button id="restartBtn" class="restart-btn" type="button">Начать заново</button>
+        </div>
+    </div>
 
     <script>
         const canvas = document.getElementById('game');
@@ -43,56 +131,82 @@
             return Math.floor(Math.random() * (max - min)) + min;
         }
 
-        let k = 0; // Правильно отмеченные мины
-        let f = 0; // Всего поставлено флагов
-
         const w = Math.floor(document.documentElement.clientWidth / grid);
         const h = Math.floor(document.documentElement.clientHeight / grid);
 
         canvas.width = w * grid;
         canvas.height = h * grid;
 
+        const p = Math.floor((w * h) / 5);
         const a = [];
-        for (let i = 0; i < w + 2; i++) {
-            const row = [];
-            for (let j = 0; j < h + 2; j++) {
-                if (i >= 1 && i <= w && j >= 1 && j <= h) {
-                    context.fillStyle = '#e0ffff';
-                    context.fillRect((i - 1) * grid + 1, (j - 1) * grid + 1, grid - 2, grid - 2);
-                }
-                if (i === 0 || j === 0 || i === w + 1 || j === h + 1) {
-                    row.push(10);
-                } else {
-                    row.push(0);
-                }
-            }
-            a.push(row);
-        }
-
         const b = [];
-        for (let i = 0; i < w + 2; i++) {
-            const row = [];
-            for (let j = 0; j < h + 2; j++) {
-                if (i === 0 || j === 0 || i === w + 1 || j === h + 1) {
-                    row.push(1);
-                } else {
-                    row.push(0);
-                }
-            }
-            b.push(row);
-        }
 
+        let k = 0; // Правильно отмеченные мины
+        let f = 0; // Всего поставлено флагов
         let n = 1; // 1 = открывать клетки, 0 = ставить флаги
         let firstClick = true;
-        const p = Math.floor((w * h) / 5);
+        let gameOver = false;
+        let win = false;
 
-        a[w][h] = -1;
-        context.font = grid + 'px monospace';
-        context.textAlign = 'center';
-        context.textBaseline = 'middle';
-        context.clearRect((w - 1) * grid, (h - 1) * grid, grid, grid);
-        context.fillStyle = '#e0ffff';
-        context.fillText('¤', (w - 0.5) * grid, (h - 0.5) * grid);
+        const gameOverModal = document.getElementById('gameOverModal');
+        const gameOverCard = document.getElementById('gameOverCard');
+        const gameOverTitle = document.getElementById('gameOverTitle');
+        const gameOverReason = document.getElementById('gameOverReason');
+        const finalMinesEl = document.getElementById('finalMines');
+        const restartBtn = document.getElementById('restartBtn');
+
+        function initGame() {
+            k = 0;
+            f = 0;
+            n = 1;
+            firstClick = true;
+            gameOver = false;
+            win = false;
+
+            gameOverModal.classList.remove('show');
+            context.globalAlpha = 1;
+            context.clearRect(0, 0, canvas.width, canvas.height);
+
+            a.length = 0;
+            for (let i = 0; i < w + 2; i++) {
+                const row = [];
+                for (let j = 0; j < h + 2; j++) {
+                    if (i >= 1 && i <= w && j >= 1 && j <= h) {
+                        context.fillStyle = '#e0ffff';
+                        context.fillRect((i - 1) * grid + 1, (j - 1) * grid + 1, grid - 2, grid - 2);
+                    }
+                    if (i === 0 || j === 0 || i === w + 1 || j === h + 1) {
+                        row.push(10);
+                    } else {
+                        row.push(0);
+                    }
+                }
+                a.push(row);
+            }
+
+            b.length = 0;
+            for (let i = 0; i < w + 2; i++) {
+                const row = [];
+                for (let j = 0; j < h + 2; j++) {
+                    if (i === 0 || j === 0 || i === w + 1 || j === h + 1) {
+                        row.push(1);
+                    } else {
+                        row.push(0);
+                    }
+                }
+                b.push(row);
+            }
+
+            a[w][h] = -1;
+            context.font = grid + 'px monospace';
+            context.textAlign = 'center';
+            context.textBaseline = 'middle';
+            context.clearRect((w - 1) * grid, (h - 1) * grid, grid, grid);
+            context.fillStyle = '#e0ffff';
+            context.fillText('¤', (w - 0.5) * grid, (h - 0.5) * grid);
+        }
+
+        initGame();
 
         function placeMines(safeI, safeJ) {
             let placed = 0;
@@ -126,34 +240,42 @@
             }
         }
 
-        let gameOver = false;
-        let win = false;
-
         function showGameOver() {
+            if (gameOver || win) return;
             gameOver = true;
-            context.fillStyle = 'black';
-            context.globalAlpha = 0.75;
-            context.fillRect(0, canvas.height / 2 - grid, canvas.width, grid * 2);
-            context.globalAlpha = 1;
-            context.fillStyle = 'white';
-            context.font = grid + 'px monospace';
-            context.textAlign = 'center';
-            context.textBaseline = 'middle';
-            context.fillText('GAME OVER!', canvas.width / 2, canvas.height / 2);
+            gameOverCard.classList.add('lose');
+            gameOverTitle.textContent = 'GAME OVER!';
+            gameOverReason.textContent = 'Вы подорвались на мине';
+            finalMinesEl.textContent = `${k} / ${p}`;
+            gameOverModal.classList.add('show');
         }
 
         function showWin() {
+            if (gameOver || win) return;
             win = true;
-            context.fillStyle = 'black';
-            context.globalAlpha = 0.75;
-            context.fillRect(0, canvas.height / 2 - grid, canvas.width, grid * 2);
-            context.globalAlpha = 1;
-            context.fillStyle = 'white';
-            context.font = grid + 'px monospace';
-            context.textAlign = 'center';
-            context.textBaseline = 'middle';
-            context.fillText('WIN!', canvas.width / 2, canvas.height / 2);
+            gameOverCard.classList.remove('lose');
+            gameOverTitle.textContent = 'WIN!';
+            gameOverReason.textContent = 'Все мины обезврежены!';
+            finalMinesEl.textContent = `${k} / ${p}`;
+            gameOverModal.classList.add('show');
         }
+
+        restartBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            initGame();
+        });
+        restartBtn.addEventListener('touchend', (e) => {
+            e.stopPropagation();
+            e.preventDefault();
+            initGame();
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if ((gameOver || win) && (e.key === 'Enter' || e.keyCode === 32)) {
+                e.preventDefault();
+                initGame();
+            }
+        });
 
         function gg() {
             const colors = {
@@ -222,6 +344,7 @@
                 8: '#FF6600'
             };
 
+            let hitMine = false;
             for (let i = 1; i <= w; i++) {
                 for (let j = 1; j <= h; j++) {
                     if (b[i][j] === 1 && a[i][j] !== -1) {
@@ -230,15 +353,18 @@
 
                         const value = a[i][j];
                         if (value === 9) {
-                            showGameOver();
-                            gg();
-                            
+                            hitMine = true;
                         } else if (colors[value]) {
                             context.fillStyle = colors[value];
                             context.fillText(value, (i - 0.5) * grid, (j - 0.5) * grid);
                         }
                     }
                 }
+            }
+
+            if (hitMine) {
+                gg();
+                showGameOver();
             }
         }
 
@@ -315,8 +441,8 @@
                 gc();
 
                 if (p === k && !gameOver) {
-                    showWin();
                     gg();
+                    showWin();
                 }
             }
         });

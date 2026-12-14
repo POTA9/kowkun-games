@@ -40,10 +40,89 @@
             max-width: 95vw;
             object-fit: contain;
         }
+        body.game-over {
+            cursor: default;
+        }
+        .gameover-modal {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.82);
+            backdrop-filter: blur(4px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            padding: 20px;
+            cursor: default;
+            touch-action: manipulation;
+        }
+        .gameover-modal.show {
+            display: flex;
+        }
+        .gameover-card {
+            background: #11111b;
+            border: 2px solid #9966FF;
+            border-radius: 16px;
+            padding: 28px 24px;
+            width: 100%;
+            max-width: 320px;
+            text-align: center;
+            color: #ffffff;
+            font-family: monospace;
+            box-shadow: 0 0 28px rgba(153, 102, 255, 0.35);
+        }
+        .gameover-title {
+            font-size: 26px;
+            font-weight: 700;
+            color: #FF66FF;
+            margin: 0 0 18px;
+            letter-spacing: 1px;
+        }
+        .gameover-stats {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-bottom: 22px;
+            font-size: 16px;
+            color: #e6e6ff;
+        }
+        .gameover-stats span strong {
+            color: #00FFFF;
+        }
+        .restart-btn {
+            width: 100%;
+            padding: 13px 18px;
+            border: none;
+            border-radius: 12px;
+            background: linear-gradient(135deg, #9966FF, #FF66FF);
+            color: #ffffff;
+            font-family: monospace;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            touch-action: manipulation;
+            transition: transform 0.1s ease, opacity 0.15s ease;
+        }
+        .restart-btn:active {
+            transform: scale(0.97);
+            opacity: 0.9;
+        }
     </style>
 </head>
 <body>
     <canvas id="game"></canvas>
+
+    <div id="gameOverModal" class="gameover-modal" role="dialog" aria-modal="true">
+        <div class="gameover-card">
+            <h2 class="gameover-title">GAME OVER</h2>
+            <div class="gameover-stats">
+                <span>Очки: <strong id="finalScore">0</strong></span>
+                <span>Уровень: <strong id="finalLevel">1</strong></span>
+                <span>Рекорд: <strong id="finalRecord">0</strong></span>
+            </div>
+            <button id="restartBtn" class="restart-btn" type="button">Начать заново</button>
+        </div>
+    </div>
 
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-app.js";
@@ -411,20 +490,53 @@
             showScore();
         }
 
+        const gameOverModal = document.getElementById('gameOverModal');
+        const finalScoreEl = document.getElementById('finalScore');
+        const finalLevelEl = document.getElementById('finalLevel');
+        const finalRecordEl = document.getElementById('finalRecord');
+        const restartBtn = document.getElementById('restartBtn');
+
         function showGameOver() {
             cancelAnimationFrame(rAF);
             gameOver = true;
             drawBoard();
-            context.fillStyle = 'black';
-            context.globalAlpha = 0.75;
-            context.fillRect(0, canvas.height / 2 - grid, canvas.width, grid * 2);
-            context.globalAlpha = 1;
-            context.fillStyle = 'white';
-            context.font = grid + 'px monospace';
-            context.textAlign = 'center';
-            context.textBaseline = 'middle';
-            context.fillText('GAME OVER!', canvas.width / 2, canvas.height / 2);
+            finalScoreEl.textContent = score;
+            finalLevelEl.textContent = level;
+            finalRecordEl.textContent = record;
+            document.body.classList.add('game-over');
+            gameOverModal.classList.add('show');
         }
+
+        function restartGame() {
+            cancelAnimationFrame(rAF);
+            for (let row = -2; row < 20; row++) {
+                for (let col = 0; col < 10; col++) {
+                    playfild[row][col] = 0;
+                }
+            }
+            tetrominoSequence.length = 0;
+            score = 0;
+            level = 1;
+            dropCounter = 0;
+            lastTime = 0;
+            pause = false;
+            gameOver = false;
+            tetromino = getNextTetromino();
+            gameOverModal.classList.remove('show');
+            document.body.classList.remove('game-over');
+            drawBoard();
+            rAF = requestAnimationFrame(loop);
+        }
+
+        restartBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            restartGame();
+        });
+        restartBtn.addEventListener('touchend', (e) => {
+            e.stopPropagation();
+            e.preventDefault();
+            restartGame();
+        });
 
         function showPause() {
             cancelAnimationFrame(rAF);
@@ -490,7 +602,13 @@
         }
 
         document.addEventListener('keydown', function (e) {
-            if (gameOver) return;
+            if (gameOver) {
+                if (e.key === 'Enter' || e.keyCode === 32) {
+                    e.preventDefault();
+                    restartGame();
+                }
+                return;
+            }
 
             if (e.keyCode === 32 && !pause) {
                 showPause();
