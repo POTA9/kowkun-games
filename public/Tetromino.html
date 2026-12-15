@@ -593,7 +593,7 @@
             const deltaTime = timestamp - lastTime;
             lastTime = timestamp;
 
-            const currentSpeed = Math.max(100, Math.round(baseSpeed * Math.pow(0.86, level - 1)));
+            const currentSpeed = Math.max(16, Math.round(baseSpeed * Math.pow(0.86, level - 1)));
 
             dropCounter += deltaTime;
             if (dropCounter > currentSpeed) {
