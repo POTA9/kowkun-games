@@ -278,6 +278,31 @@
         let q = rand;
 
         let scoreInitialized = false;
+        let dbLoaded = false;
+        let pendingOutcome = null;
+
+        function applyOutcomeToDbRecord(outcome) {
+            if (outcome.type === 'loss') {
+                if (dbRecord >= 2) {
+                    sudRecord = dbRecord + 1;
+                    sessionChanged = true;
+                    localStorage.setItem('sud', sudRecord);
+                    saveRecordToDB(sudRecord, true);
+                }
+            } else if (outcome.type === 'win') {
+                if (dbRecord >= 2) {
+                    sudRecord = dbRecord - 1;
+                    sessionChanged = true;
+                    localStorage.setItem('sud', sudRecord);
+                    saveRecordToDB(sudRecord);
+                } else if (dbRecord > 0 && dbRecord < 2 && outcome.time < dbRecord * 10000) {
+                    sudRecord = outcome.time / 10000;
+                    sessionChanged = true;
+                    localStorage.setItem('sud', sudRecord);
+                    saveRecordToDB(sudRecord);
+                }
+            }
+        }
 
         async function syncUserRecord(uid) {
             if (!uid) return;
@@ -295,12 +320,22 @@
                 dbRecord = Number(remoteRaw);
             }
 
-            if (sessionChanged) {
+            dbLoaded = true;
+            if (pendingOutcome) {
+                const outcome = pendingOutcome;
+                pendingOutcome = null;
+                sudRecord = dbRecord;
+                localStorage.setItem('sud', sudRecord);
+                applyOutcomeToDbRecord(outcome);
+            } else if (sessionChanged) {
                 saveRecordToDB(sudRecord, sudRecord >= 2);
             } else if (sudRecord !== dbRecord) {
                 // Синхронизируем localStorage с реальным значением из базы (защита от ручной правки)
                 sudRecord = dbRecord;
                 localStorage.setItem('sud', sudRecord);
+            }
+            if (dbRecord > 0 && dbRecord < 2) {
+                sud = dbRecord * 10000;
             }
         }
 
@@ -570,6 +605,11 @@
 
         function showGameOver() {
             gameOver = true;
+            if (!dbLoaded) {
+                pendingOutcome = { type: 'loss', time: t };
+                openEndModal(false, 'Попробуйте ещё раз!');
+                return;
+            }
             if (sudRecord >= 2) {
                 const prev = rand;
                 sudRecord++;
@@ -584,6 +624,11 @@
 
         function showWin() {
             win = true;
+            if (!dbLoaded) {
+                pendingOutcome = { type: 'win', time: t };
+                openEndModal(true, `Судоку решено за ${t} сек!`);
+                return;
+            }
             if (sudRecord >= 2) {
                 const prev = rand;
                 sudRecord--;
@@ -700,6 +745,7 @@
         }
 
         document.onclick = (el) => {
+            if (el.target !== canvas) return;
             if (!gameOver && !win) {
                 const i = Math.floor(el.offsetX / grid) + 1;
                 const j = Math.floor(el.offsetY / grid) + 1;

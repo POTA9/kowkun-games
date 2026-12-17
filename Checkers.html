@@ -682,9 +682,12 @@
         // Кнопка возврата
         backBtn.addEventListener('click', () => {
             if (gameMode === 'online' && !boardElement.classList.contains('hidden')) {
-                // Возврат из игры в онлайн настройки
-                resetGame(false);
-                gameMode = 'online';
+                // Возврат из игры в онлайн настройки без удаления комнаты
+                if (unsubscribeGame) {
+                    unsubscribeGame();
+                    unsubscribeGame = null;
+                }
+                hideGameScreen();
                 showOnlineSetup();
             } else {
                 // Возврат к выбору режима
@@ -789,7 +792,7 @@ createGameBtn.addEventListener('click', async () => {
 });
         
         joinGameBtn.addEventListener('click', async () => {
-    const joinGameId = gameIdInput.value.trim();
+    const joinGameId = gameIdInput.value.trim().toUpperCase();
     if (!joinGameId) {
         errorMessage.textContent = 'Введите ID игры';
         return;
@@ -1043,9 +1046,11 @@ function updateGameState(gameData) {
                 
             } catch (error) {
                 console.error('Ошибка сохранения игры:', error);
+            } finally {
+                setTimeout(() => {
+                    isMakingMove = false;
+                }, 400);
             }
-            
-            // НЕ СБРАСЫВАЕМ isMakingMove сразу - это сделает слушатель
         }
         
 // ИНИЦИАЛИЗАЦИЯ ИГРЫ
