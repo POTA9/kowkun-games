@@ -21,7 +21,7 @@
             overflow: hidden;
         }
         body {
-            background: black;
+            background: #000000;
             display: flex;
             align-items: center;
             justify-content: center;
@@ -30,148 +30,585 @@
             user-select: none;
             -webkit-user-select: none;
         }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+        .hud-badge {
+            position: fixed;
+            bottom: 18px;
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 8px 16px;
+            border-radius: 999px;
+            background: rgba(10, 10, 18, 0.78);
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            color: rgba(255, 255, 255, 0.82);
+            font-family: monospace;
+            font-size: 11.5px;
+            letter-spacing: 0.03em;
+            text-align: center;
+            max-width: 94vw;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.45s ease;
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
+        }
+        .hud-badge.show {
+            opacity: 1;
+        }
+        .mode-label {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%) translateY(-6px);
+            padding: 6px 16px;
+            border-radius: 999px;
+            background: rgba(0, 0, 0, 0.65);
+            border: 1px solid rgba(255, 255, 255, 0.22);
+            color: #ffffff;
+            font-family: monospace;
+            font-size: 13px;
+            font-weight: 700;
+            letter-spacing: 0.14em;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.3s ease, transform 0.3s ease;
+            text-shadow: 0 0 12px rgba(255, 255, 255, 0.45);
+            white-space: nowrap;
+            max-width: 92vw;
+        }
+        .mode-label.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
     </style>
 </head>
 <body>
     <canvas id="game"></canvas>
+    <div id="modeLabel" class="mode-label">СПИРОГРАФ</div>
+    <div id="hintBadge" class="hud-badge show">Тап/клик — режим · Удержание / ↓ — очистить · ↑ / W — белый · → / R — скорость · ← / F — комета</div>
 
     <script>
         const canvas = document.getElementById('game');
         const context = canvas.getContext('2d');
+        const modeLabelEl = document.getElementById('modeLabel');
+        const hintBadgeEl = document.getElementById('hintBadge');
 
         function getRandomInt(min, max) {
             return Math.floor(Math.random() * (max - min)) + min;
         }
 
-        let grid = 10;
-        let a = 0; // 0 = обычный режим, > 0 = режим вращения
-        let b = 0; // 0 = случайные цвета, 1 = белый
+        function randomVividColor() {
+            const h = Math.floor(Math.random() * 360);
+            const s = 85 + Math.floor(Math.random() * 15);
+            const l = 56 + Math.floor(Math.random() * 14);
+            return `hsl(${h}, ${s}%, ${l}%)`;
+        }
 
-        function initCanvasSize() {
-            canvas.width = document.documentElement.clientWidth;
-            canvas.height = document.documentElement.clientHeight;
-            grid = Math.max(4, Math.floor(Math.min(canvas.width, canvas.height) / 50));
-            if (a > 0) {
-                context.translate(canvas.width / 2, canvas.height / 2);
+        // Режимы:
+        // 0 = РИКОШЕТ (классика: отскок с изменением цвета и рисуемой картиной)
+        // 1 = СПИРОГРАФ (вращение + калейдоскопическая симметрия, смена цвета при ударе)
+        // 2 = МАНДАЛА (кривые Лиссажу)
+        // 3 = ПОТОК (чистый орбитальный рой без серости)
+        const MODE_NAMES = ['РИКОШЕТ', 'СПИРОГРАФ', 'МАНДАЛА', 'ПОТОК'];
+        let mode = 1;           // Старт сразу со Спирографа (с хвостом-картиной!)
+        let b = 0;              // 0 = цвет меняется после каждого удара, 1 = чистый белый (W / ↑)
+        let cometMode = false;  // false = ВЕЧНАЯ КАРТИНА (как в оригинале), true = ЧИСТАЯ КОМЕТА (полный чёрный фон без серости!)
+
+        let W = 1, H = 1, grid = 10;
+        let dpr = 1;
+        let currentColor = randomVividColor();
+        let rotAngle = 0;
+        let rotStep = Math.PI / 220;
+        let symmetry = 6;
+        let tParam = 0;
+        let speedMult = 0.65;
+        let modeFlashTimer = null;
+        let hintHideTimer = null;
+
+        // Позиция курсора / пальца (для режима ПОТОК)
+        const pointer = { x: 0, y: 0, active: false };
+
+        // Состояние для РИКОШЕТА и СПИРОГРАФА
+        const snake = { x: 0, y: 0, px: 0, py: 0, dx: 4, dy: 3 };
+        let sparks = [];
+        let ripples = [];
+        let cometHistory = []; // чистый кольцевой буфер сегментов (гарантирует ZERO серости!)
+        let flowParticles = [];
+        let lisa = { fx: 3, fy: 4, phase: 0.4, px: 0, py: 0, hasPrev: false };
+
+        function showModeBanner(text) {
+            modeLabelEl.textContent = text;
+            modeLabelEl.classList.add('show');
+            clearTimeout(modeFlashTimer);
+            modeFlashTimer = setTimeout(() => modeLabelEl.classList.remove('show'), 1350);
+        }
+
+        function onBounceColor() {
+            if (b === 0) {
+                currentColor = randomVividColor();
+            } else {
+                currentColor = '#FFFFFF';
             }
         }
 
-        initCanvasSize();
+        function clearPaintCanvas() {
+            context.save();
+            context.setTransform(dpr, 0, 0, dpr, 0, 0);
+            context.fillStyle = '#000000';
+            context.fillRect(0, 0, W, H);
+            context.restore();
+        }
 
-        const snake = {
-            x: getRandomInt(1, Math.max(2, Math.floor(canvas.width - grid))),
-            y: getRandomInt(1, Math.max(2, Math.floor(canvas.height - grid))),
-            dx: getRandomInt(1, Math.max(2, grid)),
-            dy: getRandomInt(1, Math.max(2, grid))
-        };
+        function initCanvasSize() {
+            dpr = Math.min(window.devicePixelRatio || 1, 2);
+            W = document.documentElement.clientWidth || window.innerWidth;
+            H = document.documentElement.clientHeight || window.innerHeight;
+            canvas.width = Math.floor(W * dpr);
+            canvas.height = Math.floor(H * dpr);
+            context.setTransform(dpr, 0, 0, dpr, 0, 0);
+            grid = Math.max(4, Math.min(18, Math.floor(Math.min(W, H) / 58)));
+            clearPaintCanvas();
+            pointer.x = W / 2;
+            pointer.y = H / 2;
+        }
 
-        let gc = '#' + (Math.random().toString(16) + '000000').substring(2, 8).toUpperCase();
+        function initFlow() {
+            flowParticles = [];
+            const count = Math.min(84, Math.max(40, Math.floor((W * H) / 14500)));
+            const baseR = Math.min(W, H) * 0.28;
+            for (let i = 0; i < count; i++) {
+                const ang = Math.random() * Math.PI * 2;
+                const rad = 24 + Math.random() * baseR;
+                flowParticles.push({
+                    x: W / 2 + Math.cos(ang) * rad,
+                    y: H / 2 + Math.sin(ang) * rad,
+                    vx: -Math.sin(ang) * (1.3 + Math.random() * 1.4),
+                    vy: Math.cos(ang) * (1.3 + Math.random() * 1.4),
+                    color: b === 1 ? '#FFFFFF' : randomVividColor(),
+                    size: 2 + Math.random() * 2,
+                    trail: []
+                });
+            }
+        }
 
-        function nextColor() {
-            if (b === 0) {
-                gc = '#' + (Math.random().toString(16) + '000000').substring(2, 8).toUpperCase();
+        function resetModeState() {
+            sparks = [];
+            ripples = [];
+            cometHistory = [];
+            clearPaintCanvas();
+
+            if (b === 1) currentColor = '#FFFFFF';
+            else currentColor = randomVividColor();
+
+            const minDim = Math.min(W, H);
+            if (mode === 0) {
+                const baseSp = Math.max(1.8, minDim * 0.0046);
+                snake.x = getRandomInt(grid, Math.max(grid + 2, W - grid * 2));
+                snake.y = getRandomInt(grid, Math.max(grid + 2, H - grid * 2));
+                snake.px = snake.x;
+                snake.py = snake.y;
+                snake.dx = (Math.random() < 0.5 ? -1 : 1) * (baseSp * (0.75 + Math.random() * 0.55));
+                snake.dy = (Math.random() < 0.5 ? -1 : 1) * (baseSp * (0.75 + Math.random() * 0.55));
+            } else if (mode === 1) {
+                rotAngle = 0;
+                rotStep = Math.PI / getRandomInt(340, 520);
+                symmetry = [4, 6, 8][getRandomInt(0, 3)];
+                const lim = Math.max(grid * 3, minDim * 0.28);
+                const baseSp = Math.max(1.0, minDim * 0.0025);
+                snake.x = getRandomInt(-Math.floor(lim * 0.55), Math.floor(lim * 0.55));
+                snake.y = getRandomInt(-Math.floor(lim * 0.55), Math.floor(lim * 0.55));
+                snake.px = snake.x;
+                snake.py = snake.y;
+                snake.dx = (Math.random() < 0.5 ? -1 : 1) * (baseSp * (0.75 + Math.random() * 0.5));
+                snake.dy = (Math.random() < 0.5 ? -1 : 1) * (baseSp * (0.75 + Math.random() * 0.5));
+            } else if (mode === 2) {
+                tParam = 0;
+                lisa.fx = getRandomInt(2, 7);
+                lisa.fy = getRandomInt(2, 7);
+                if (lisa.fx === lisa.fy) lisa.fy++;
+                lisa.phase = Math.random() * Math.PI;
+                lisa.hasPrev = false;
+                symmetry = [2, 3, 4][getRandomInt(0, 3)];
+            } else if (mode === 3) {
+                initFlow();
+            }
+        }
+
+        function spawnSparks(x, y, color, count = 12) {
+            for (let i = 0; i < count; i++) {
+                const ang = Math.random() * Math.PI * 2;
+                const sp = 1.4 + Math.random() * 4.0;
+                sparks.push({
+                    x, y,
+                    vx: Math.cos(ang) * sp,
+                    vy: Math.sin(ang) * sp,
+                    r: 1.5 + Math.random() * 2,
+                    color,
+                    life: 1
+                });
             }
         }
 
         function clearScreen() {
-            context.save();
-            context.setTransform(1, 0, 0, 1, 0, 0);
-            context.clearRect(0, 0, canvas.width, canvas.height);
-            context.restore();
+            cometHistory = [];
+            sparks = [];
+            ripples = [];
+            lisa.hasPrev = false;
+            flowParticles.forEach(p => { p.trail = []; });
+            clearPaintCanvas();
+            showModeBanner('ОЧИЩЕНО');
         }
 
         function toggleMode() {
-            context.setTransform(1, 0, 0, 1, 0, 0);
-            context.clearRect(0, 0, canvas.width, canvas.height);
+            mode = (mode + 1) % MODE_NAMES.length;
+            resetModeState();
+            showModeBanner(MODE_NAMES[mode]);
+        }
 
-            canvas.width = document.documentElement.clientWidth;
-            canvas.height = document.documentElement.clientHeight;
-            grid = Math.max(4, Math.floor(Math.min(canvas.width, canvas.height) / 50));
+        function toggleWhiteMode() {
+            b = b === 0 ? 1 : 0;
+            currentColor = b === 1 ? '#FFFFFF' : randomVividColor();
+            if (mode === 3) {
+                flowParticles.forEach(p => { p.color = b === 1 ? '#FFFFFF' : randomVividColor(); });
+            }
+            showModeBanner(b === 1 ? 'БЕЛЫЙ ЦВЕТ' : 'СЛУЧАЙНЫЙ ЦВЕТ');
+        }
 
-            if (a > 0) {
-                a = 0;
-                snake.x = getRandomInt(1, Math.max(2, Math.floor(canvas.width - grid)));
-                snake.y = getRandomInt(1, Math.max(2, Math.floor(canvas.height - grid)));
-                snake.dx = getRandomInt(1, Math.max(2, grid));
-                snake.dy = getRandomInt(1, Math.max(2, grid));
-            } else {
-                a = Math.PI / getRandomInt(180, 360);
-                context.translate(canvas.width / 2, canvas.height / 2);
-                const maxPos = Math.max(grid * 2, Math.floor(Math.min(canvas.width, canvas.height) / 3.2) - grid);
-                snake.x = getRandomInt(1, maxPos);
-                snake.y = getRandomInt(1, maxPos);
-                snake.dx = getRandomInt(1, Math.max(2, Math.floor(grid / 3)));
-                snake.dy = getRandomInt(1, Math.max(2, Math.floor(grid / 3)));
+        function toggleCometMode() {
+            cometMode = !cometMode;
+            cometHistory = [];
+            clearPaintCanvas();
+            showModeBanner(cometMode ? 'ЧИСТАЯ КОМЕТА' : 'ХВОСТ-КАРТИНА');
+        }
+
+        function randomizeSpeed() {
+            speedMult = +(0.45 + Math.random() * 1.0).toFixed(2);
+            const minDim = Math.min(W, H);
+            if (mode === 0 || mode === 1) {
+                const base = mode === 0 ? Math.max(1.8, minDim * 0.0046) : Math.max(1.0, minDim * 0.0025);
+                snake.dx = (snake.dx >= 0 ? 1 : -1) * (base * (0.7 + Math.random() * 0.9));
+                snake.dy = (snake.dy >= 0 ? 1 : -1) * (base * (0.7 + Math.random() * 0.9));
+            } else if (mode === 2) {
+                lisa.fx = getRandomInt(2, 8);
+                lisa.fy = getRandomInt(2, 8);
+                if (lisa.fx === lisa.fy) lisa.fy++;
+                lisa.phase = Math.random() * Math.PI;
+                lisa.hasPrev = false;
+                if (b === 0) currentColor = randomVividColor();
+            } else if (mode === 3) {
+                flowParticles.forEach(p => { p.color = b === 1 ? '#FFFFFF' : randomVividColor(); });
+            }
+            showModeBanner('СКОРОСТЬ ×' + speedMult);
+        }
+
+        function drawSparksAndRipples() {
+            for (let i = ripples.length - 1; i >= 0; i--) {
+                const rp = ripples[i];
+                rp.r += rp.vr;
+                rp.life -= 0.036;
+                if (rp.life <= 0) { ripples.splice(i, 1); continue; }
+                context.save();
+                context.strokeStyle = rp.color;
+                context.globalAlpha = rp.life * 0.65;
+                context.lineWidth = 1.6;
+                context.beginPath();
+                context.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
+                context.stroke();
+                context.restore();
+            }
+
+            for (let i = sparks.length - 1; i >= 0; i--) {
+                const sp = sparks[i];
+                sp.x += sp.vx;
+                sp.y += sp.vy;
+                sp.vx *= 0.95;
+                sp.vy *= 0.95;
+                sp.life -= 0.042;
+                if (sp.life <= 0) { sparks.splice(i, 1); continue; }
+                context.save();
+                context.fillStyle = sp.color;
+                context.globalAlpha = sp.life;
+                context.beginPath();
+                context.arc(sp.x, sp.y, sp.r * sp.life, 0, Math.PI * 2);
+                context.fill();
+                context.restore();
             }
         }
 
         let lastTime = 0;
-        const fixedTimeStep = 1000 / 60;
 
-        function loop(timestamp) {
+        function loop(ts) {
             requestAnimationFrame(loop);
+            if (!lastTime) lastTime = ts;
+            const dt = Math.min(0.05, (ts - lastTime) / 1000);
+            lastTime = ts;
 
-            if (!lastTime) lastTime = timestamp;
-            const deltaTime = timestamp - lastTime;
-            if (deltaTime < fixedTimeStep) return;
-            lastTime = timestamp - (deltaTime % fixedTimeStep);
+            context.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-            snake.x += snake.dx;
-            snake.y += snake.dy;
+            if (mode === 0) {
+                // --- РЕЖИМ 0: РИКОШЕТ ---
+                snake.px = snake.x;
+                snake.py = snake.y;
+                snake.x += snake.dx * speedMult;
+                snake.y += snake.dy * speedMult;
 
-            if (a > 0) {
-                context.rotate(a);
-                const limit = Math.max(grid * 2, Math.floor(Math.min(canvas.width, canvas.height) / 3.2));
+                let bounced = false;
+                if (snake.y <= 0) { snake.y = 0; snake.dy = Math.abs(snake.dy); bounced = true; }
+                else if (snake.y + grid >= H) { snake.y = H - grid; snake.dy = -Math.abs(snake.dy); bounced = true; }
 
-                if (snake.y <= 0) {
-                    snake.y = 0;
-                    snake.dy = Math.abs(snake.dy);
-                    nextColor();
-                } else if (snake.y + grid >= limit) {
-                    snake.y = limit - grid;
-                    snake.dy = -Math.abs(snake.dy);
-                    nextColor();
+                if (snake.x <= 0) { snake.x = 0; snake.dx = Math.abs(snake.dx); bounced = true; }
+                else if (snake.x + grid >= W) { snake.x = W - grid; snake.dx = -Math.abs(snake.dx); bounced = true; }
+
+                // Главная фишка: смена цвета СТРОГО после удара!
+                if (bounced) {
+                    onBounceColor();
+                    if (cometMode) {
+                        spawnSparks(snake.x + grid / 2, snake.y + grid / 2, currentColor, 14);
+                        ripples.push({ x: snake.x + grid / 2, y: snake.y + grid / 2, r: grid * 0.5, vr: 2.8, color: currentColor, life: 1 });
+                    }
                 }
 
-                if (snake.x <= 0) {
-                    snake.x = 0;
-                    snake.dx = Math.abs(snake.dx);
-                    nextColor();
-                } else if (snake.x + grid >= limit) {
-                    snake.x = limit - grid;
-                    snake.dx = -Math.abs(snake.dx);
-                    nextColor();
+                if (cometMode) {
+                    // ЧИСТАЯ КОМЕТА: полная перерисовка чёрного #000000 -> ZERO серости!
+                    cometHistory.push({
+                        x1: snake.px + grid / 2,
+                        y1: snake.py + grid / 2,
+                        x2: snake.x + grid / 2,
+                        y2: snake.y + grid / 2,
+                        col: currentColor
+                    });
+                    const maxLen = 42;
+                    if (cometHistory.length > maxLen) cometHistory.shift();
+
+                    clearPaintCanvas();
+
+                    for (let i = 0; i < cometHistory.length; i++) {
+                        const seg = cometHistory[i];
+                        const ratio = (i + 1) / cometHistory.length;
+                        context.save();
+                        context.globalAlpha = ratio * ratio;
+                        context.strokeStyle = seg.col;
+                        context.lineWidth = Math.max(1.5, grid * 0.88 * ratio);
+                        context.lineCap = 'round';
+                        context.beginPath();
+                        context.moveTo(seg.x1, seg.y1);
+                        context.lineTo(seg.x2, seg.y2);
+                        context.stroke();
+                        context.restore();
+                    }
+
+                    // Светящаяся голова кометы
+                    context.save();
+                    context.fillStyle = '#FFFFFF';
+                    context.shadowColor = currentColor;
+                    context.shadowBlur = 16;
+                    context.beginPath();
+                    context.arc(snake.x + grid / 2, snake.y + grid / 2, grid * 0.42, 0, Math.PI * 2);
+                    context.fill();
+                    context.restore();
+
+                    drawSparksAndRipples();
+                } else {
+                    // ВЕЧНАЯ КАРТИНА (оригинальная фишка — рисует чистым цветом поверх #000!)
+                    context.save();
+                    context.fillStyle = currentColor;
+                    context.fillRect(snake.x, snake.y, grid, grid);
+                    context.restore();
                 }
-            } else {
-                if (snake.y <= 0) {
-                    snake.y = 0;
-                    snake.dy = Math.abs(snake.dy);
-                    nextColor();
-                } else if (snake.y + grid >= canvas.height) {
-                    snake.y = canvas.height - grid;
-                    snake.dy = -Math.abs(snake.dy);
-                    nextColor();
+            } else if (mode === 1) {
+                // --- РЕЖИМ 1: СПИРОГРАФ (ВРАЩЕНИЕ + КАЛЕЙДОСКОП) ---
+                const limit = Math.max(grid * 3, Math.min(W, H) * 0.28);
+                snake.px = snake.x;
+                snake.py = snake.y;
+                snake.x += snake.dx * speedMult;
+                snake.y += snake.dy * speedMult;
+                rotAngle += rotStep * speedMult;
+
+                let bounced = false;
+                if (snake.y <= -limit) { snake.y = -limit; snake.dy = Math.abs(snake.dy); bounced = true; }
+                else if (snake.y >= limit) { snake.y = limit; snake.dy = -Math.abs(snake.dy); bounced = true; }
+
+                if (snake.x <= -limit) { snake.x = -limit; snake.dx = Math.abs(snake.dx); bounced = true; }
+                else if (snake.x >= limit) { snake.x = limit; snake.dx = -Math.abs(snake.dx); bounced = true; }
+
+                if (bounced) onBounceColor();
+
+                const drawSymSegment = (x1, y1, x2, y2, ang, col, lw, alpha = 1) => {
+                    context.save();
+                    context.translate(W / 2, H / 2);
+                    context.rotate(ang);
+                    context.globalAlpha = alpha;
+                    context.strokeStyle = col;
+                    context.lineWidth = lw;
+                    context.lineCap = 'round';
+                    for (let k = 0; k < symmetry; k++) {
+                        context.save();
+                        context.rotate((k * Math.PI * 2) / symmetry);
+                        context.beginPath();
+                        context.moveTo(x1, y1);
+                        context.lineTo(x2, y2);
+                        context.stroke();
+                        context.beginPath();
+                        context.moveTo(x1, -y1);
+                        context.lineTo(x2, -y2);
+                        context.stroke();
+                        context.restore();
+                    }
+                    context.restore();
+                };
+
+                if (cometMode) {
+                    cometHistory.push({
+                        x1: snake.px, y1: snake.py,
+                        x2: snake.x, y2: snake.y,
+                        ang: rotAngle,
+                        col: currentColor
+                    });
+                    const maxLen = 68;
+                    if (cometHistory.length > maxLen) cometHistory.shift();
+
+                    clearPaintCanvas();
+
+                    for (let i = 0; i < cometHistory.length; i++) {
+                        const seg = cometHistory[i];
+                        const ratio = (i + 1) / cometHistory.length;
+                        drawSymSegment(seg.x1, seg.y1, seg.x2, seg.y2, seg.ang, seg.col, Math.max(1.5, grid * 0.42 * ratio), ratio * ratio);
+                    }
+                } else {
+                    // ВЕЧНАЯ КАРТИНА — чёткий след, цвет меняется после каждого удара!
+                    drawSymSegment(snake.px, snake.py, snake.x, snake.y, rotAngle, currentColor, Math.max(2, grid * 0.36), 0.96);
+                }
+            } else if (mode === 2) {
+                // --- РЕЖИМ 2: МАНДАЛА (ЛИССАЖУ) ---
+                const rad = Math.min(W, H) * 0.34;
+                const prevX = lisa.px;
+                const prevY = lisa.py;
+                tParam += dt * 0.62 * speedMult;
+                lisa.phase += dt * 0.08;
+
+                const nx = Math.sin(tParam * lisa.fx + lisa.phase) * rad;
+                const ny = Math.sin(tParam * lisa.fy) * rad;
+
+                // Меняем цвет на каждом пике амплитуды
+                if (lisa.hasPrev && ((prevX < 0 && nx >= 0) || (prevX > 0 && nx <= 0))) {
+                    onBounceColor();
                 }
 
-                if (snake.x <= 0) {
-                    snake.x = 0;
-                    snake.dx = Math.abs(snake.dx);
-                    nextColor();
-                } else if (snake.x + grid >= canvas.width) {
-                    snake.x = canvas.width - grid;
-                    snake.dx = -Math.abs(snake.dx);
-                    nextColor();
+                const drawMandalaSeg = (x1, y1, x2, y2, ang, col, lw, alpha = 1) => {
+                    context.save();
+                    context.translate(W / 2, H / 2);
+                    context.globalAlpha = alpha;
+                    context.strokeStyle = col;
+                    context.lineWidth = lw;
+                    context.lineCap = 'round';
+                    for (let k = 0; k < symmetry; k++) {
+                        context.save();
+                        context.rotate((k * Math.PI * 2) / symmetry + ang);
+                        context.beginPath();
+                        context.moveTo(x1, y1);
+                        context.lineTo(x2, y2);
+                        context.stroke();
+                        context.restore();
+                    }
+                    context.restore();
+                };
+
+                if (lisa.hasPrev) {
+                    if (cometMode) {
+                        cometHistory.push({
+                            x1: prevX, y1: prevY, x2: nx, y2: ny,
+                            ang: tParam * 0.08, col: currentColor
+                        });
+                        if (cometHistory.length > 90) cometHistory.shift();
+                        clearPaintCanvas();
+                        for (let i = 0; i < cometHistory.length; i++) {
+                            const seg = cometHistory[i];
+                            const ratio = (i + 1) / cometHistory.length;
+                            drawMandalaSeg(seg.x1, seg.y1, seg.x2, seg.y2, seg.ang, seg.col, Math.max(1.4, grid * 0.34 * ratio), ratio * ratio);
+                        }
+                    } else {
+                        drawMandalaSeg(prevX, prevY, nx, ny, tParam * 0.08, currentColor, Math.max(2, grid * 0.28), 0.94);
+                    }
+                }
+
+                lisa.px = nx;
+                lisa.py = ny;
+                lisa.hasPrev = true;
+            } else if (mode === 3) {
+                // --- РЕЖИМ 3: ПОТОК (ЧИСТАЯ КОМЕТА БЕЗ СЕРОСТИ) ---
+                const ax = pointer.active ? pointer.x : W / 2 + Math.cos(ts * 0.0008) * Math.min(W, H) * 0.18;
+                const ay = pointer.active ? pointer.y : H / 2 + Math.sin(ts * 0.0011) * Math.min(W, H) * 0.16;
+
+                clearPaintCanvas();
+
+                const maxTrail = 16;
+                for (const p of flowParticles) {
+                    const dx = ax - p.x;
+                    const dy = ay - p.y;
+                    const dist = Math.hypot(dx, dy) || 1;
+                    const pull = 0.055 * speedMult;
+                    p.vx += (dx / dist) * pull - (dy / dist) * (0.028 * speedMult);
+                    p.vy += (dy / dist) * pull + (dx / dist) * (0.028 * speedMult);
+                    p.vx *= 0.972;
+                    p.vy *= 0.972;
+
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    if (p.x < 6) { p.x = 6; p.vx = Math.abs(p.vx) * 0.7; }
+                    else if (p.x > W - 6) { p.x = W - 6; p.vx = -Math.abs(p.vx) * 0.7; }
+                    if (p.y < 6) { p.y = 6; p.vy = Math.abs(p.vy) * 0.7; }
+                    else if (p.y > H - 6) { p.y = H - 6; p.vy = -Math.abs(p.vy) * 0.7; }
+                    p.trail.push({ x: p.x, y: p.y });
+                    if (p.trail.length > maxTrail) p.trail.shift();
+
+                    for (let i = 1; i < p.trail.length; i++) {
+                        const ratio = i / p.trail.length;
+                        context.save();
+                        context.globalAlpha = ratio * ratio;
+                        context.strokeStyle = p.color;
+                        context.lineWidth = Math.max(1, p.size * ratio);
+                        context.lineCap = 'round';
+                        context.beginPath();
+                        context.moveTo(p.trail[i - 1].x, p.trail[i - 1].y);
+                        context.lineTo(p.trail[i].x, p.trail[i].y);
+                        context.stroke();
+                        context.restore();
+                    }
                 }
             }
-
-            context.fillStyle = gc;
-            context.fillRect(snake.x, snake.y, grid, grid);
         }
 
+        // Отслеживание курсора / касания (для режима ПОТОК)
+        window.addEventListener('pointermove', (e) => {
+            pointer.x = e.clientX;
+            pointer.y = e.clientY;
+            pointer.active = true;
+        });
+        window.addEventListener('pointerleave', () => {
+            pointer.active = false;
+        });
+
+        // -----------------------------------------------------------
+        // ЖЕСТЫ ДЛЯ ТЕЛЕФОНА:
+        // - Короткий тап: смена режима
+        // - Удержание 500мс: очистить экран
+        // - Свайп ВВЕРХ (↑): переключить белый / случайный цвет (W)
+        // - Свайп ВПРАВО (→): случайная скорость / узор (R)
+        // - Свайп ВЛЕВО (←): переключить хвост-картина / чистая комета (F)
+        // - Свайп ВНИЗ (↓): очистить экран (C)
+        // -----------------------------------------------------------
         const LONG_PRESS_MS = 500;
+        const SWIPE_THRESHOLD = 42;
         let lastTouchTime = 0;
         let pressTimer = null;
         let longPressTriggered = false;
+        let touchStartX = null;
+        let touchStartY = null;
+        let swipeHandled = false;
 
         function cancelPressTimer() {
             if (pressTimer !== null) {
@@ -190,33 +627,69 @@
             }, LONG_PRESS_MS);
         }
 
-        document.addEventListener('contextmenu', (e) => {
-            e.preventDefault();
-        });
+        document.addEventListener('contextmenu', (e) => e.preventDefault());
 
         document.addEventListener('touchstart', (e) => {
             lastTouchTime = Date.now();
-            e.preventDefault();
             if (e.touches.length === 1) {
+                touchStartX = e.touches[0].clientX;
+                touchStartY = e.touches[0].clientY;
+                swipeHandled = false;
+                pointer.x = touchStartX;
+                pointer.y = touchStartY;
+                pointer.active = true;
                 startLongPressTimer();
             } else {
                 cancelPressTimer();
             }
-        }, { passive: false });
+        }, { passive: true });
+
+        document.addEventListener('touchmove', (e) => {
+            if (e.touches.length === 1 && touchStartX !== null && touchStartY !== null) {
+                const dx = e.touches[0].clientX - touchStartX;
+                const dy = e.touches[0].clientY - touchStartY;
+                if (Math.hypot(dx, dy) > 16) {
+                    cancelPressTimer();
+                }
+            }
+        }, { passive: true });
 
         document.addEventListener('touchend', (e) => {
             lastTouchTime = Date.now();
             cancelPressTimer();
-            if (!longPressTriggered && e.touches.length === 0) {
-                toggleMode();
+            pointer.active = false;
+
+            if (!longPressTriggered && touchStartX !== null && touchStartY !== null && e.changedTouches.length > 0) {
+                const dx = e.changedTouches[0].clientX - touchStartX;
+                const dy = e.changedTouches[0].clientY - touchStartY;
+                if (Math.abs(dx) >= SWIPE_THRESHOLD || Math.abs(dy) >= SWIPE_THRESHOLD) {
+                    swipeHandled = true;
+                    if (Math.abs(dx) > Math.abs(dy)) {
+                        if (dx > 0) randomizeSpeed();     // Свайп вправо -> скорость
+                        else toggleCometMode();           // Свайп влево -> комета / картина
+                    } else {
+                        if (dy < 0) toggleWhiteMode();    // Свайп вверх -> белый режим
+                        else clearScreen();               // Свайп вниз -> очистить
+                    }
+                } else if (e.touches.length === 0) {
+                    toggleMode();
+                }
             }
+
+            touchStartX = null;
+            touchStartY = null;
             longPressTriggered = false;
+            swipeHandled = false;
         });
 
         document.addEventListener('touchcancel', () => {
             lastTouchTime = Date.now();
             cancelPressTimer();
+            pointer.active = false;
+            touchStartX = null;
+            touchStartY = null;
             longPressTriggered = false;
+            swipeHandled = false;
         });
 
         document.addEventListener('mousedown', (e) => {
@@ -226,14 +699,10 @@
         });
 
         window.addEventListener('mouseup', (e) => {
-            if (e.button === 0) {
-                cancelPressTimer();
-            }
+            if (e.button === 0) cancelPressTimer();
         });
 
-        document.addEventListener('mouseleave', () => {
-            cancelPressTimer();
-        });
+        document.addEventListener('mouseleave', cancelPressTimer);
 
         document.addEventListener('click', () => {
             if (Date.now() - lastTouchTime < 500) return;
@@ -247,32 +716,38 @@
         document.addEventListener('keydown', (e) => {
             if (e.code === 'KeyC') {
                 clearScreen();
-            }
-
-            if (e.code === 'KeyN' || e.code === 'Tab') {
+            } else if (e.code === 'KeyN' || e.code === 'Tab') {
                 e.preventDefault();
                 toggleMode();
-            }
-
-            if (e.code === 'KeyR') {
-                const maxSpeed = a === 0 ? Math.max(2, grid) : Math.max(2, Math.floor(grid / 3));
-                snake.dx = getRandomInt(1, maxSpeed);
-                snake.dy = getRandomInt(1, maxSpeed);
-            }
-
-            if (e.code === 'KeyW') {
-                b++;
-                gc = '#FFFFFF';
-                if (b > 1) {
-                    b = 0;
-                    nextColor();
-                }
+            } else if (e.code === 'KeyR') {
+                randomizeSpeed();
+            } else if (e.code === 'KeyW') {
+                toggleWhiteMode();
+            } else if (e.code === 'KeyF') {
+                toggleCometMode();
+            } else if (e.code === 'Digit1') {
+                mode = 0; resetModeState(); showModeBanner(MODE_NAMES[mode]);
+            } else if (e.code === 'Digit2') {
+                mode = 1; resetModeState(); showModeBanner(MODE_NAMES[mode]);
+            } else if (e.code === 'Digit3') {
+                mode = 2; resetModeState(); showModeBanner(MODE_NAMES[mode]);
+            } else if (e.code === 'Digit4') {
+                mode = 3; resetModeState(); showModeBanner(MODE_NAMES[mode]);
             }
         });
 
         window.addEventListener('resize', () => {
             initCanvasSize();
+            resetModeState();
         });
+
+        initCanvasSize();
+        resetModeState();
+        showModeBanner(MODE_NAMES[mode]);
+
+        hintHideTimer = setTimeout(() => {
+            hintBadgeEl.classList.remove('show');
+        }, 4800);
 
         requestAnimationFrame(loop);
     </script>
