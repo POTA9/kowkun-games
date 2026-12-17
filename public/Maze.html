@@ -396,6 +396,7 @@
         let playerNumber = null;
         let gameRef = null;
         let gameMode = null;
+        let unsubscribeGame = null;
         let isMakingMove = false;
         let gameActive = true;
         let isTurnChanging = false;
@@ -781,6 +782,10 @@
 
         backBtn.addEventListener('click', () => {
             if (gameMode === 'online' && !canvas.classList.contains('hidden')) {
+                if (unsubscribeGame) {
+                    unsubscribeGame();
+                    unsubscribeGame = null;
+                }
                 hideGameScreen();
                 showOnlineSetup();
             } else {
@@ -878,7 +883,7 @@
         });
 
         joinGameBtn.addEventListener('click', async () => {
-            const joinGameId = gameIdInput.value.trim();
+            const joinGameId = gameIdInput.value.trim().toUpperCase();
             if (!joinGameId) {
                 errorMessage.textContent = 'Введите ID игры';
                 return;
@@ -974,8 +979,12 @@
         });
 
         function setupGameListener() {
+            if (unsubscribeGame) {
+                unsubscribeGame();
+                unsubscribeGame = null;
+            }
             gameRef = ref(database, 'mazeGames/' + gameId);
-            onValue(gameRef, (snapshot) => {
+            unsubscribeGame = onValue(gameRef, (snapshot) => {
                 if (gameFinished) return;
 
                 if (isMakingMove) {
@@ -1124,10 +1133,18 @@
                 await update(gameRef, updates);
             } catch (error) {
                 console.error('Ошибка сохранения игры:', error);
+            } finally {
+                setTimeout(() => {
+                    isMakingMove = false;
+                }, 400);
             }
         }
 
         function resetGame() {
+            if (unsubscribeGame) {
+                unsubscribeGame();
+                unsubscribeGame = null;
+            }
             if (gameRef && gameMode === 'online') {
                 remove(gameRef);
             }
