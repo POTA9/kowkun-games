@@ -2,6 +2,7 @@
 <html lang="ru">
 <head>
     <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
     <title>Заставка</title>
     <link rel="icon" type="image/png" href="/kowkun-games/favicon.png?v=2" />
     <style>
@@ -46,8 +47,9 @@
             border: 1px solid rgba(255, 255, 255, 0.16);
             color: rgba(255, 255, 255, 0.82);
             font-family: monospace;
-            font-size: 11.5px;
-            letter-spacing: 0.03em;
+            font-size: clamp(12.5px, 3.2vw, 14px);
+            line-height: 1.45;
+            letter-spacing: 0.02em;
             text-align: center;
             max-width: 94vw;
             pointer-events: none;
@@ -70,7 +72,7 @@
             border: 1px solid rgba(255, 255, 255, 0.22);
             color: #ffffff;
             font-family: monospace;
-            font-size: 13px;
+            font-size: clamp(14px, 3.8vw, 16px);
             font-weight: 700;
             letter-spacing: 0.14em;
             pointer-events: none;
@@ -89,7 +91,7 @@
 <body>
     <canvas id="game"></canvas>
     <div id="modeLabel" class="mode-label">СПИРОГРАФ</div>
-    <div id="hintBadge" class="hud-badge show">Тап/клик — режим · Удержание / ↓ — очистить · ↑ / W — белый · → / R — скорость · ← / F — комета</div>
+    <div id="hintBadge" class="hud-badge show">Тап/клик — режим · Удержание / C — очистить · ↑ / W — белый · → / R — скорость · ← / F — комета</div>
 
     <script>
         const canvas = document.getElementById('game');
@@ -178,18 +180,21 @@
 
         function initFlow() {
             flowParticles = [];
-            const count = Math.min(84, Math.max(40, Math.floor((W * H) / 14500)));
-            const baseR = Math.min(W, H) * 0.28;
+            const minDim = Math.min(W, H);
+            const count = Math.min(58, Math.max(24, Math.floor((W * H) / 19000)));
+            const baseSp = Math.max(1.1, minDim * 0.0032);
             for (let i = 0; i < count; i++) {
+                const size = Math.max(3, Math.min(9, minDim * (0.007 + Math.random() * 0.008)));
                 const ang = Math.random() * Math.PI * 2;
-                const rad = 24 + Math.random() * baseR;
+                const sp = baseSp * (0.45 + Math.random() * 1.35);
                 flowParticles.push({
-                    x: W / 2 + Math.cos(ang) * rad,
-                    y: H / 2 + Math.sin(ang) * rad,
-                    vx: -Math.sin(ang) * (1.3 + Math.random() * 1.4),
-                    vy: Math.cos(ang) * (1.3 + Math.random() * 1.4),
+                    x: size + 8 + Math.random() * Math.max(20, W - (size + 8) * 2),
+                    y: size + 8 + Math.random() * Math.max(20, H - (size + 8) * 2),
+                    vx: Math.cos(ang) * sp,
+                    vy: Math.sin(ang) * sp,
                     color: b === 1 ? '#FFFFFF' : randomVividColor(),
-                    size: 2 + Math.random() * 2,
+                    size,
+                    hitFlash: 0,
                     trail: []
                 });
             }
@@ -539,45 +544,116 @@
                 lisa.py = ny;
                 lisa.hasPrev = true;
             } else if (mode === 3) {
-                // --- РЕЖИМ 3: ПОТОК (ЧИСТАЯ КОМЕТА БЕЗ СЕРОСТИ) ---
-                const ax = pointer.active ? pointer.x : W / 2 + Math.cos(ts * 0.0008) * Math.min(W, H) * 0.18;
-                const ay = pointer.active ? pointer.y : H / 2 + Math.sin(ts * 0.0011) * Math.min(W, H) * 0.16;
+                // --- РЕЖИМ 3: ПОТОК (ХАОТИЧНЫЕ СТОЛКНОВЕНИЯ БЕЗ СЕРОСТИ) ---
+                if (cometMode) {
+                    clearPaintCanvas();
+                }
 
-                clearPaintCanvas();
-
-                const maxTrail = 16;
+                // Движение + отскок от стен
                 for (const p of flowParticles) {
-                    const dx = ax - p.x;
-                    const dy = ay - p.y;
-                    const dist = Math.hypot(dx, dy) || 1;
-                    const pull = 0.055 * speedMult;
-                    p.vx += (dx / dist) * pull - (dy / dist) * (0.028 * speedMult);
-                    p.vy += (dy / dist) * pull + (dx / dist) * (0.028 * speedMult);
-                    p.vx *= 0.972;
-                    p.vy *= 0.972;
+                    const prevX = p.x;
+                    const prevY = p.y;
+                    p.x += p.vx * speedMult;
+                    p.y += p.vy * speedMult;
+                    if (p.hitFlash > 0) p.hitFlash = Math.max(0, p.hitFlash - dt * 5);
 
-                    p.x += p.vx;
-                    p.y += p.vy;
-                    if (p.x < 6) { p.x = 6; p.vx = Math.abs(p.vx) * 0.7; }
-                    else if (p.x > W - 6) { p.x = W - 6; p.vx = -Math.abs(p.vx) * 0.7; }
-                    if (p.y < 6) { p.y = 6; p.vy = Math.abs(p.vy) * 0.7; }
-                    else if (p.y > H - 6) { p.y = H - 6; p.vy = -Math.abs(p.vy) * 0.7; }
-                    p.trail.push({ x: p.x, y: p.y });
-                    if (p.trail.length > maxTrail) p.trail.shift();
+                    let wallHit = false;
+                    if (p.x - p.size < 0) { p.x = p.size; p.vx = Math.abs(p.vx); wallHit = true; }
+                    else if (p.x + p.size > W) { p.x = W - p.size; p.vx = -Math.abs(p.vx); wallHit = true; }
+                    if (p.y - p.size < 0) { p.y = p.size; p.vy = Math.abs(p.vy); wallHit = true; }
+                    else if (p.y + p.size > H) { p.y = H - p.size; p.vy = -Math.abs(p.vy); wallHit = true; }
+                    if (wallHit && b === 0) {
+                        p.color = randomVividColor();
+                        p.hitFlash = 0.8;
+                    }
 
-                    for (let i = 1; i < p.trail.length; i++) {
-                        const ratio = i / p.trail.length;
+                    p.trail.push({ x: p.x, y: p.y, col: p.color });
+                    if (p.trail.length > 14) p.trail.shift();
+
+                    if (!cometMode) {
                         context.save();
-                        context.globalAlpha = ratio * ratio;
                         context.strokeStyle = p.color;
-                        context.lineWidth = Math.max(1, p.size * ratio);
+                        context.lineWidth = Math.max(1.5, p.size * 0.55);
                         context.lineCap = 'round';
+                        context.globalAlpha = 0.72;
                         context.beginPath();
-                        context.moveTo(p.trail[i - 1].x, p.trail[i - 1].y);
-                        context.lineTo(p.trail[i].x, p.trail[i].y);
+                        context.moveTo(prevX, prevY);
+                        context.lineTo(p.x, p.y);
                         context.stroke();
                         context.restore();
                     }
+                }
+
+                // Упругие столкновения частиц друг с другом + смена цвета при ударе
+                for (let i = 0; i < flowParticles.length; i++) {
+                    for (let j = i + 1; j < flowParticles.length; j++) {
+                        const a = flowParticles[i];
+                        const bP = flowParticles[j];
+                        const dx = bP.x - a.x;
+                        const dy = bP.y - a.y;
+                        const dist = Math.hypot(dx, dy) || 0.001;
+                        const minD = a.size + bP.size;
+                        if (dist < minD) {
+                            const nx = dx / dist;
+                            const ny = dy / dist;
+                            const overlap = (minD - dist) * 0.5;
+                            a.x -= nx * overlap; a.y -= ny * overlap;
+                            bP.x += nx * overlap; bP.y += ny * overlap;
+
+                            // Упругий обмен импульсом вдоль нормали
+                            const dvx = bP.vx - a.vx;
+                            const dvy = bP.vy - a.vy;
+                            const vn = dvx * nx + dvy * ny;
+                            if (vn < 0) {
+                                const ma = a.size * a.size;
+                                const mb = bP.size * bP.size;
+                                const impulse = (2 * vn) / (ma + mb);
+                                a.vx += impulse * mb * nx;
+                                a.vy += impulse * mb * ny;
+                                bP.vx -= impulse * ma * nx;
+                                bP.vy -= impulse * ma * ny;
+
+                                a.hitFlash = 1;
+                                bP.hitFlash = 1;
+                                if (b === 0) {
+                                    a.color = randomVividColor();
+                                    bP.color = randomVividColor();
+                                }
+                                if (cometMode) {
+                                    spawnSparks((a.x + bP.x) / 2, (a.y + bP.y) / 2, a.color, 4);
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Отрисовка чистых хвостов и самих шариков в режиме кометы
+                if (cometMode) {
+                    for (const p of flowParticles) {
+                        for (let i = 1; i < p.trail.length; i++) {
+                            const ratio = i / p.trail.length;
+                            context.save();
+                            context.globalAlpha = ratio * ratio * 0.85;
+                            context.strokeStyle = p.trail[i].col;
+                            context.lineWidth = Math.max(1, p.size * 1.1 * ratio);
+                            context.lineCap = 'round';
+                            context.beginPath();
+                            context.moveTo(p.trail[i - 1].x, p.trail[i - 1].y);
+                            context.lineTo(p.trail[i].x, p.trail[i].y);
+                            context.stroke();
+                            context.restore();
+                        }
+
+                        context.save();
+                        context.fillStyle = p.hitFlash > 0.35 ? '#FFFFFF' : p.color;
+                        context.shadowColor = p.color;
+                        context.shadowBlur = p.hitFlash > 0 ? 16 : 8;
+                        context.beginPath();
+                        context.arc(p.x, p.y, p.size * (1 + p.hitFlash * 0.25), 0, Math.PI * 2);
+                        context.fill();
+                        context.restore();
+                    }
+                    drawSparksAndRipples();
                 }
             }
         }
@@ -667,9 +743,8 @@
                     if (Math.abs(dx) > Math.abs(dy)) {
                         if (dx > 0) randomizeSpeed();     // Свайп вправо -> скорость
                         else toggleCometMode();           // Свайп влево -> комета / картина
-                    } else {
-                        if (dy < 0) toggleWhiteMode();    // Свайп вверх -> белый режим
-                        else clearScreen();               // Свайп вниз -> очистить
+                    } else if (dy < 0) {
+                        toggleWhiteMode();                // Свайп вверх -> белый режим
                     }
                 } else if (e.touches.length === 0) {
                     toggleMode();
