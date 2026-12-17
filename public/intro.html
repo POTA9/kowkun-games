@@ -61,6 +61,28 @@
         .hud-badge.show {
             opacity: 1;
         }
+        .hud-badge .hint-list {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 4px 12px;
+        }
+        .hud-badge .hint-list span {
+            white-space: nowrap;
+        }
+        @media (max-width: 680px) {
+            .hud-badge {
+                border-radius: 16px;
+                padding: 10px 16px;
+                text-align: left;
+                width: min(90vw, 310px);
+            }
+            .hud-badge .hint-list {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 5px;
+            }
+        }
         .mode-label {
             position: fixed;
             top: 20px;
@@ -91,7 +113,15 @@
 <body>
     <canvas id="game"></canvas>
     <div id="modeLabel" class="mode-label">СПИРОГРАФ</div>
-    <div id="hintBadge" class="hud-badge show">Тап/клик — режим · Удержание / C — очистить · ↑ / W — белый · → / R — скорость · ← / F — комета</div>
+    <div id="hintBadge" class="hud-badge show">
+        <div class="hint-list">
+            <span>• Тап / клик — режим</span>
+            <span>• Удержание / C — очистить</span>
+            <span>• ↑ / W — белый</span>
+            <span>• → / R — скорость</span>
+            <span>• ← / F — комета</span>
+        </div>
+    </div>
 
     <script>
         const canvas = document.getElementById('game');
@@ -115,7 +145,7 @@
         // 1 = СПИРОГРАФ (вращение + калейдоскопическая симметрия, смена цвета при ударе)
         // 2 = МАНДАЛА (кривые Лиссажу)
         // 3 = ПОТОК (чистый орбитальный рой без серости)
-        const MODE_NAMES = ['РИКОШЕТ', 'СПИРОГРАФ', 'МАНДАЛА', 'ПОТОК'];
+        const MODE_NAMES = ['РИКОШЕТ', 'СПИРОГРАФ', 'УЗОР', 'ПОТОК'];
         let mode = 1;           // Старт сразу со Спирографа (с хвостом-картиной!)
         let b = 0;              // 0 = цвет меняется после каждого удара, 1 = чистый белый (W / ↑)
         let cometMode = false;  // false = ВЕЧНАЯ КАРТИНА (как в оригинале), true = ЧИСТАЯ КОМЕТА (полный чёрный фон без серости!)
@@ -481,11 +511,11 @@
                     for (let i = 0; i < cometHistory.length; i++) {
                         const seg = cometHistory[i];
                         const ratio = (i + 1) / cometHistory.length;
-                        drawSymSegment(seg.x1, seg.y1, seg.x2, seg.y2, seg.ang, seg.col, Math.max(1.5, grid * 0.42 * ratio), ratio * ratio);
+                        drawSymSegment(seg.x1, seg.y1, seg.x2, seg.y2, seg.ang, seg.col, Math.max(2, grid * 0.62 * ratio), ratio * ratio);
                     }
                 } else {
                     // ВЕЧНАЯ КАРТИНА — чёткий след, цвет меняется после каждого удара!
-                    drawSymSegment(snake.px, snake.py, snake.x, snake.y, rotAngle, currentColor, Math.max(2, grid * 0.36), 0.96);
+                    drawSymSegment(snake.px, snake.py, snake.x, snake.y, rotAngle, currentColor, Math.max(3.2, grid * 0.56), 0.96);
                 }
             } else if (mode === 2) {
                 // --- РЕЖИМ 2: МАНДАЛА (ЛИССАЖУ) ---
@@ -533,10 +563,10 @@
                         for (let i = 0; i < cometHistory.length; i++) {
                             const seg = cometHistory[i];
                             const ratio = (i + 1) / cometHistory.length;
-                            drawMandalaSeg(seg.x1, seg.y1, seg.x2, seg.y2, seg.ang, seg.col, Math.max(1.4, grid * 0.34 * ratio), ratio * ratio);
+                            drawMandalaSeg(seg.x1, seg.y1, seg.x2, seg.y2, seg.ang, seg.col, Math.max(2, grid * 0.58 * ratio), ratio * ratio);
                         }
                     } else {
-                        drawMandalaSeg(prevX, prevY, nx, ny, tParam * 0.08, currentColor, Math.max(2, grid * 0.28), 0.94);
+                        drawMandalaSeg(prevX, prevY, nx, ny, tParam * 0.08, currentColor, Math.max(3, grid * 0.5), 0.94);
                     }
                 }
 
