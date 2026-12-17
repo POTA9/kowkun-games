@@ -35,10 +35,16 @@
     }
 
     canvas {
-        border: 1px solid white;
+        border: 1.5px solid rgba(255, 255, 255, 0.72);
+        border-radius: 10px;
+        box-shadow:
+            0 0 36px rgba(0, 174, 255, 0.16),
+            0 0 18px rgba(204, 102, 255, 0.12),
+            0 18px 48px rgba(0, 0, 0, 0.65);
         max-width: 100%;
         height: auto;
         display: block;
+        background: #05070c;
     }
 
     .game-container {
@@ -312,6 +318,16 @@
         }
     }
 
+    @keyframes winnerPopIn {
+        0% { opacity: 0; transform: scale(0.75) translateY(20px); }
+        100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    @keyframes crownFloat {
+        0%, 100% { transform: translateX(-50%) translateY(0); }
+        50% { transform: translateX(-50%) translateY(-6px); }
+    }
+
     html { scroll-behavior: smooth; }
 
     @supports not (backdrop-filter: blur(10px)) {
@@ -405,6 +421,169 @@
         let q, q1, q2, w1, w2, k, r, d, c, g, x1, y1, x2, y2;
         let a = [], b = [];
 
+        // -------------------------------------------------------------
+        // ВИЗУАЛЬНЫЕ ЭФФЕКТЫ И АНИМАЦИИ (логику и онлайн не меняют!)
+        // -------------------------------------------------------------
+        const fx = {
+            time: 0,
+            lastTs: 0,
+            vx: 0,
+            vy: 0,
+            snapNext: true,
+            trail: [],           // [{ x, y, life }] след последних шагов
+            particles: [],       // частицы вспышек / шагов / портала
+            floaters: [],        // всплывающие сообщения (+ходы, выход, этаж)
+            snow: [],            // лёгкие пылинки в луче фонарика
+            shakeTime: 0,
+            shakeMag: 0,
+            sonarTimer: 0,       // вспышка при c == 1 (выход виден)
+            floorFlashTimer: 0,  // вспышка при смене этажа
+            floorFlashText: '',
+            turnBannerTimer: 0,  // плашка при смене хода
+            lastPlayerK: null,
+            lastFloorQ: null,
+            // Анимация 2 кубиков при смене хода
+            turnDice: {
+                active: false,
+                t: 0,
+                rollDur: 0.56,
+                totalDur: 1.0,
+                fadeOut: 0,
+                d1: 1,
+                d2: 1,
+                sum: 2,
+                nextP: 1,
+                show1: 1,
+                show2: 1,
+                flickerT: 0
+            },
+            // Маленький бонусный кубик при выпадении c === 0 (+g ходов)
+            bonusDie: {
+                active: false,
+                t: 0,
+                rollDur: 0.45,
+                totalDur: 1.35,
+                val: 1,
+                showVal: 1,
+                flickerT: 0,
+                x: 0,
+                y: 0
+            }
+        };
+
+        function splitIntoTwoDice(sum) {
+            const clamped = Math.max(2, Math.min(12, sum));
+            const minD1 = Math.max(1, clamped - 6);
+            const maxD1 = Math.min(6, clamped - 1);
+            const d1 = getRandomInt(minD1, maxD1 + 1);
+            return [d1, clamped - d1];
+        }
+
+        function drawDie(cx, cy, size, value, angle, accentColor, bgColor = '#0c1020') {
+            context.save();
+            context.translate(cx, cy);
+            context.rotate(angle);
+
+            const half = size / 2;
+            roundRectPath(context, -half, -half, size, size, size * 0.22);
+            context.fillStyle = bgColor;
+            context.shadowColor = accentColor;
+            context.shadowBlur = size * 0.35;
+            context.fill();
+            context.shadowBlur = 0;
+
+            // Лёгкий верхний блик
+            const sheen = context.createLinearGradient(-half, -half, half, half);
+            sheen.addColorStop(0, 'rgba(255,255,255,0.18)');
+            sheen.addColorStop(0.5, 'rgba(255,255,255,0.03)');
+            sheen.addColorStop(1, 'rgba(0,0,0,0.22)');
+            context.fillStyle = sheen;
+            context.fill();
+
+            context.lineWidth = Math.max(1.5, size * 0.06);
+            context.strokeStyle = accentColor;
+            context.stroke();
+
+            // Точки (pips)
+            const r = size * 0.1;
+            const o = size * 0.25;
+            const pipCoords = {
+                1: [[0, 0]],
+                2: [[-o, -o], [o, o]],
+                3: [[-o, -o], [0, 0], [o, o]],
+                4: [[-o, -o], [o, -o], [-o, o], [o, o]],
+                5: [[-o, -o], [o, -o], [0, 0], [-o, o], [o, o]],
+                6: [[-o, -o], [o, -o], [-o, 0], [o, 0], [-o, o], [o, o]]
+            };
+            const list = pipCoords[value] || pipCoords[1];
+            context.fillStyle = '#ffffff';
+            for (const [px, py] of list) {
+                context.beginPath();
+                context.arc(px, py, r, 0, Math.PI * 2);
+                context.fill();
+            }
+            context.restore();
+        }
+
+        function initSnow() {
+            fx.snow = [];
+            for (let s = 0; s < 38; s++) {
+                fx.snow.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height,
+                    r: 0.7 + Math.random() * 1.4,
+                    vx: (Math.random() - 0.5) * 10,
+                    vy: 6 + Math.random() * 14,
+                    a: 0.14 + Math.random() * 0.25,
+                    phase: Math.random() * Math.PI * 2
+                });
+            }
+        }
+
+        function addShake(mag, dur = 0.18) {
+            fx.shakeMag = Math.max(fx.shakeMag, mag);
+            fx.shakeTime = Math.max(fx.shakeTime, dur);
+        }
+
+        function spawnBurst(cx, cy, color, count = 12, speed = 70, size = 2.6) {
+            for (let m = 0; m < count; m++) {
+                const ang = Math.random() * Math.PI * 2;
+                const sp = speed * (0.35 + Math.random() * 0.85);
+                fx.particles.push({
+                    x: cx,
+                    y: cy,
+                    vx: Math.cos(ang) * sp,
+                    vy: Math.sin(ang) * sp,
+                    color,
+                    r: size * (0.6 + Math.random() * 0.7),
+                    life: 0.35 + Math.random() * 0.35,
+                    maxLife: 0.7
+                });
+            }
+        }
+
+        function spawnFloater(x, y, text, color = '#ffffff') {
+            fx.floaters.push({
+                x: Math.max(60, Math.min(canvas.width - 60, x)),
+                y: Math.max(40, Math.min(canvas.height - 30, y)),
+                text,
+                color,
+                life: 1.15,
+                maxLife: 1.15
+            });
+        }
+
+        function roundRectPath(ctx, rx, ry, rw, rh, rad) {
+            const radC = Math.min(rad, rw / 2, rh / 2);
+            ctx.beginPath();
+            ctx.moveTo(rx + radC, ry);
+            ctx.arcTo(rx + rw, ry, rx + rw, ry + rh, radC);
+            ctx.arcTo(rx + rw, ry + rh, rx, ry + rh, radC);
+            ctx.arcTo(rx, ry + rh, rx, ry, radC);
+            ctx.arcTo(rx, ry, rx + rw, ry, radC);
+            ctx.closePath();
+        }
+
         function initCanvas() {
             const gridSize = 25;
             const width = 30;
@@ -417,6 +596,8 @@
             canvas.style.display = 'block';
             canvas.style.maxWidth = '100%';
             canvas.style.height = 'auto';
+
+            initSnow();
 
             return { grid: gridSize, w: width, h: height };
         }
@@ -494,7 +675,6 @@
             // 4. Гарантируем, что старт второго игрока (width-1, height-1) точно достижим из (0, 0) по BFS
             const reachable = getReachableSet(matrix, 0, 0, width, height);
             if (!reachable.has(`${width - 1},${height - 1}`)) {
-                // На всякий случай пробиваем прямой стык к ближайшей достижимой клетке
                 matrix[width - 2][height - 1] = 1;
                 matrix[width - 1][height - 2] = 1;
             }
@@ -557,16 +737,19 @@
             r = getRandomInt(2, 13);
             d = getRandomInt(10, 1000);
 
-            // Генерируем два гарантированно связных этажа
             a = generateConnectedMaze(w, h);
             b = generateConnectedMaze(w, h);
 
-            // Гарантируем, что оба выхода проходимы, достижимы и не лежат на стартах игроков
             win = findRandomPassableCell(w1, 0, 0);
             win1 = findRandomPassableCell(w2, w - 1, h - 1);
-
-            // Лестница на клетке, проходимой на обоих этажах, и не совпадающей с выходами
             next = findRandomPassableCellOnBothFloors();
+
+            fx.trail = [];
+            fx.particles = [];
+            fx.floaters = [];
+            fx.snapNext = true;
+            fx.lastPlayerK = null;
+            fx.lastFloorQ = null;
         }
 
         function setupResponsiveDesign() {
@@ -986,6 +1169,8 @@
 
             gameFinished = false;
             gameActive = true;
+            fx.snapNext = true;
+            fx.trail = [];
             renderBoard();
         }
 
@@ -1001,24 +1186,25 @@
             overlay.style.left = '0';
             overlay.style.width = '100%';
             overlay.style.height = '100%';
-            overlay.style.backgroundColor = 'rgba(0, 0, 0, 0.8)';
+            overlay.style.backgroundColor = 'rgba(0, 0, 0, 0.84)';
+            overlay.style.backdropFilter = 'blur(6px)';
             overlay.style.display = 'flex';
             overlay.style.justifyContent = 'center';
             overlay.style.alignItems = 'center';
             overlay.style.zIndex = '1000';
             overlay.style.flexDirection = 'column';
-            overlay.style.gap = '30px';
+            overlay.style.gap = '28px';
 
             const winnerPiece = document.createElement('div');
-            winnerPiece.style.width = '120px';
-            winnerPiece.style.height = '120px';
-            winnerPiece.style.borderRadius = '0px';
+            winnerPiece.style.width = '128px';
+            winnerPiece.style.height = '128px';
+            winnerPiece.style.borderRadius = '16px';
             winnerPiece.style.position = 'relative';
             winnerPiece.style.display = 'flex';
             winnerPiece.style.justifyContent = 'center';
             winnerPiece.style.alignItems = 'center';
-            winnerPiece.style.boxShadow = '0 0 30px rgba(255, 255, 255, 0.5)';
-            winnerPiece.style.animation = 'winnerGlow 1.5s infinite alternate';
+            winnerPiece.style.boxShadow = '0 0 36px rgba(255, 255, 255, 0.55)';
+            winnerPiece.style.animation = 'winnerPopIn 0.35s cubic-bezier(0.2,1.3,0.4,1) forwards, winnerGlow 1.5s infinite alternate';
 
             if (winner === 1) {
                 winnerPiece.style.background = 'linear-gradient(135deg, #668aff, #00aeff)';
@@ -1031,14 +1217,16 @@
             winnerPiece.innerHTML = `
                 <div style="
                     position: absolute;
-                    top: -30px;
+                    top: -38px;
                     left: 50%;
                     transform: translateX(-50%);
-                    font-size: 3em;
+                    font-size: 3.1em;
                     color: gold;
-                    text-shadow: 0 2px 10px rgba(255, 215, 0, 0.8);
+                    text-shadow: 0 2px 14px rgba(255, 215, 0, 0.9);
                     z-index: 1001;
+                    animation: crownFloat 1.8s ease-in-out infinite;
                 ">♛</div>
+                <div style="color:#fff;font-weight:700;font-size:1.15rem;text-shadow:0 2px 10px rgba(0,0,0,0.45);">Игрок ${winner}</div>
             `;
 
             const newGameBtn = document.createElement('button');
@@ -1064,6 +1252,8 @@
             if (playerWon) {
                 gameActive = false;
                 gameFinished = true;
+                spawnBurst(snake.x + grid / 2, snake.y + grid / 2, '#ffffff', 32, 160, 3.6);
+                spawnBurst(snake.x + grid / 2, snake.y + grid / 2, k == 1 ? '#00aeff' : '#CC66FF', 22, 130, 3.2);
 
                 if (gameMode === 'online' && gameRef) {
                     const updates = {
@@ -1109,7 +1299,6 @@
             for (const key of reachable) {
                 const [gx, gy] = key.split(',').map(Number);
                 if ((gx === 0 && gy === 0) || (gx === w - 1 && gy === h - 1)) continue;
-                // Стараемся не спавнить выход вплотную к старту
                 if (avoidX >= 0 && Math.abs(gx - avoidX) + Math.abs(gy - avoidY) < 8) continue;
                 candidates.push({ x: gx * grid, y: gy * grid });
             }
@@ -1145,7 +1334,6 @@
                 return candidates[getRandomInt(0, candidates.length)];
             }
 
-            // Фолбэк: пробиваем общую клетку, смежную с обоими этажами
             const cx = Math.floor(w / 2);
             const cy = Math.floor(h / 2);
             a[cx][cy] = 1;
@@ -1163,6 +1351,12 @@
                     q = q2;
                 }
 
+                fx.trail = [];
+                fx.floorFlashTimer = 1.0;
+                fx.floorFlashText = 'ЭТАЖ ' + q;
+                spawnBurst(snake.x + grid / 2, snake.y + grid / 2, '#ffd60a', 22, 120, 3);
+                spawnFloater(snake.x + grid / 2, snake.y - 10, 'ЭТАЖ ' + q, '#ffd60a');
+
                 next = findRandomPassableCellOnBothFloors();
                 renderBoard();
 
@@ -1178,8 +1372,27 @@
         function handleTurnChange() {
             if (isTurnChanging) return;
 
+            const nextP = (k == 1) ? 2 : 1;
+            const nextR = getRandomInt(2, 13);
+            const [d1, d2] = splitIntoTwoDice(nextR);
+
             isTurnChanging = true;
             gameActive = false;
+            fx.turnBannerTimer = 1.0;
+            fx.turnDice = {
+                active: true,
+                t: 0,
+                rollDur: 0.56,
+                totalDur: 1.0,
+                fadeOut: 0,
+                d1,
+                d2,
+                sum: nextR,
+                nextP,
+                show1: getRandomInt(1, 7),
+                show2: getRandomInt(1, 7),
+                flickerT: 0
+            };
             renderBoard();
 
             setTimeout(() => {
@@ -1200,9 +1413,11 @@
                 snake.x = snake.dx;
                 snake.y = snake.dy;
 
-                k = (k == 1) ? 2 : 1;
-                r = getRandomInt(2, 13);
+                k = nextP;
+                r = nextR;
 
+                fx.trail = [];
+                fx.snapNext = true;
                 gameActive = true;
                 isTurnChanging = false;
 
@@ -1222,127 +1437,540 @@
             return distanceX <= 3 && distanceY <= 3;
         }
 
+        // -------------------------------------------------------------
+        // КРАСИВЫЙ HUD СПРАВА СВЕРХУ (вся та же информация + читаемость)
+        // -------------------------------------------------------------
         function showScore() {
+            const pad = 12;
+            const cardW = grid * 8.4;
+            const cardH = (c == 0 || c == 1) ? grid * 4.45 : (gameMode === 'online' ? grid * 3.55 : grid * 2.55);
+            const cardX = canvas.width - cardW - pad;
+            const cardY = pad;
+            const playerCol = (k == 1) ? '#00aeff' : '#CC66FF';
+
+            context.save();
+            roundRectPath(context, cardX, cardY, cardW, cardH, 12);
+            context.fillStyle = 'rgba(8, 11, 20, 0.78)';
+            context.fill();
+            context.lineWidth = 1.5;
+            context.strokeStyle = playerCol;
+            context.shadowColor = playerCol;
+            context.shadowBlur = 10;
+            context.stroke();
+            context.shadowBlur = 0;
+
+            context.textAlign = 'left';
+            context.textBaseline = 'middle';
+            const tx = cardX + 14;
+
+            // Этаж + индикатор активного игрока
             context.fillStyle = 'white';
-            context.font = grid + 'px Courier New';
+            context.font = 'bold ' + (grid * 0.82) + 'px Courier New';
+            context.fillText('Этаж: ' + q, tx, cardY + grid * 0.82);
 
-            context.fillText('Этаж: ' + q, canvas.width - grid * 9, grid * 1);
-            context.fillText('Ходы: ' + r, canvas.width - grid * 9, grid * 2);
+            // Цветная точка игрока справа
+            context.fillStyle = playerCol;
+            context.beginPath();
+            context.arc(cardX + cardW - 18, cardY + grid * 0.82, grid * 0.28, 0, Math.PI * 2);
+            context.fill();
 
+            // Ходы (красный пульс если осталось мало!)
+            const lowMoves = r <= 2;
+            context.fillStyle = lowMoves ? '#ff4757' : 'white';
+            context.fillText('Ходы: ' + r, tx, cardY + grid * 1.85);
+
+            let lineY = cardY + grid * 2.85;
             if (gameMode === 'online') {
+                context.font = 'bold ' + (grid * 0.72) + 'px Courier New';
                 if (playerNumber === k) {
-                    context.fillText('Ваш ход!', canvas.width - grid * 9, grid * 3);
+                    context.fillStyle = '#00ff88';
+                    context.fillText('Ваш ход!', tx, lineY);
                 } else {
-                    context.fillText('Ход соперника', canvas.width - grid * 9, grid * 3);
+                    context.fillStyle = 'rgba(255,255,255,0.68)';
+                    context.fillText('Ход соперника', tx, lineY);
                 }
-
-                if (c == 0) {
-                    context.fillText('Ходы +' + g, canvas.width - grid * 9, grid * 4);
-                } else if (c == 1) {
-                    context.fillText('Выход виден', canvas.width - grid * 9, grid * 4);
-                }
-            } else {
-                if (c == 0) {
-                    context.fillText('Ходы +' + g, canvas.width - grid * 9, grid * 4);
-                } else if (c == 1) {
-                    context.fillText('Выход виден', canvas.width - grid * 9, grid * 4);
-                }
+                lineY += grid * 0.92;
             }
+
+            if (c == 0) {
+                context.font = 'bold ' + (grid * 0.76) + 'px Courier New';
+                context.fillStyle = '#00ff88';
+                context.fillText('Ходы +' + g, tx, lineY);
+            } else if (c == 1) {
+                context.font = 'bold ' + (grid * 0.72) + 'px Courier New';
+                context.fillStyle = '#ffffff';
+                context.shadowColor = '#ffffff';
+                context.shadowBlur = 10;
+                context.fillText('Выход виден', tx, lineY);
+                context.shadowBlur = 0;
+            }
+            context.restore();
         }
 
+        // Вызывается логикой игры, чтобы обновить цель (фактическая плавная отрисовка в animLoop!)
         function renderBoard() {
-            if (!gameActive) return;
-
-            context.clearRect(0, 0, canvas.width, canvas.height);
-
-            if (snake && snake.dx !== undefined && snake.dy !== undefined) {
+            if (!snake || snake.dx === undefined || snake.dy === undefined) {
+                snake = { x: grid, y: grid, dx: 0, dy: 0 };
+            } else {
                 snake.x = snake.dx;
                 snake.y = snake.dy;
-            } else {
-                snake = { x: grid, y: grid, dx: 0, dy: 0 };
+            }
+            if (fx.snapNext) {
+                fx.vx = snake.x;
+                fx.vy = snake.y;
+                fx.snapNext = false;
+            }
+            if (fx.lastPlayerK !== null && fx.lastPlayerK !== k) {
+                fx.trail = [];
+                fx.vx = snake.x;
+                fx.vy = snake.y;
+            }
+            if (fx.lastFloorQ !== null && fx.lastFloorQ !== q) {
+                fx.trail = [];
+            }
+            fx.lastPlayerK = k;
+            fx.lastFloorQ = q;
+        }
+
+        // Основная красивая отрисовка кадра
+        function drawMazeFrame() {
+            if (canvas.classList.contains('hidden')) return;
+            if (!snake || !a.length || !b.length) return;
+
+            context.save();
+
+            // Лёгкая тряска при столкновении со стеной
+            if (fx.shakeTime > 0) {
+                const f = Math.min(1, fx.shakeTime / 0.18);
+                context.translate(
+                    (Math.random() - 0.5) * fx.shakeMag * 2 * f,
+                    (Math.random() - 0.5) * fx.shakeMag * 2 * f
+                );
             }
 
-            let i = Math.floor(snake.x / grid);
-            let j = Math.floor(snake.y / grid);
+            const playerColor = (k == 1) ? '#00aeff' : '#CC66FF';
+            const playerGlow = (k == 1) ? 'rgba(0, 174, 255, 0.22)' : 'rgba(204, 102, 255, 0.22)';
+            const pcx = fx.vx + grid / 2;
+            const pcy = fx.vy + grid / 2;
 
-            if (i < 0) i = 0;
-            if (i >= w) i = w - 1;
-            if (j < 0) j = 0;
-            if (j >= h) j = h - 1;
+            // 1. Тёмный фон с тонкой сеткой (без спойлеров стен!)
+            context.fillStyle = '#04060a';
+            context.fillRect(0, 0, canvas.width, canvas.height);
 
-            if (win && win.x !== undefined && k == 1 && q == w1 && (win.x - snake.x <= 1 * grid) && (win.x - snake.x >= -1 * grid) && (win.y - snake.y <= 1 * grid) && (win.y - snake.y >= -1 * grid)) {
-                context.fillStyle = 'white';
-                context.fillRect(win.x, win.y, grid, grid);
-            } else if (win1 && win1.x !== undefined && k == 2 && q == w2 && (win1.x - snake.x <= 1 * grid) && (win1.x - snake.x >= -1 * grid) && (win1.y - snake.y <= 1 * grid) && (win1.y - snake.y >= -1 * grid)) {
-                context.fillStyle = 'white';
-                context.fillRect(win1.x, win1.y, grid, grid);
+            context.save();
+            context.strokeStyle = 'rgba(255, 255, 255, 0.035)';
+            context.lineWidth = 1;
+            for (let gx = 1; gx < w; gx++) {
+                context.beginPath();
+                context.moveTo(gx * grid, 0);
+                context.lineTo(gx * grid, canvas.height);
+                context.stroke();
+            }
+            for (let gy = 1; gy < h; gy++) {
+                context.beginPath();
+                context.moveTo(0, gy * grid);
+                context.lineTo(canvas.width, gy * grid);
+                context.stroke();
+            }
+            context.restore();
+
+            // 2. Световой конус / фонарик вокруг активного игрока
+            const lightR = grid * (4.4 + Math.sin(fx.time * 2.5) * 0.18);
+            const light = context.createRadialGradient(pcx, pcy, grid * 0.25, pcx, pcy, lightR);
+            light.addColorStop(0, playerGlow);
+            light.addColorStop(0.45, 'rgba(255, 255, 255, 0.045)');
+            light.addColorStop(1, 'rgba(0, 0, 0, 0)');
+            context.fillStyle = light;
+            context.fillRect(0, 0, canvas.width, canvas.height);
+
+            // 3. Лёгкие атмосферные снежинки/пылинки (отсылка к названию игры!)
+            for (const s of fx.snow) {
+                const dist = Math.hypot(s.x - pcx, s.y - pcy);
+                const nearBoost = Math.max(0.25, 1 - dist / (grid * 6));
+                context.fillStyle = `rgba(220, 238, 255, ${(s.a * nearBoost).toFixed(3)})`;
+                context.beginPath();
+                context.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+                context.fill();
             }
 
-            if (k == 1 && c == 1 && q == w1 && win) {
-                context.fillStyle = 'white';
-                context.fillRect(win.x, win.y, grid, grid);
-            } else if (k == 2 && c == 1 && q == w2 && win1) {
-                context.fillStyle = 'white';
-                context.fillRect(win1.x, win1.y, grid, grid);
+            // 4. След недавних шагов игрока
+            for (const tr of fx.trail) {
+                const alpha = Math.max(0, tr.life / 1.4);
+                context.save();
+                context.fillStyle = playerColor;
+                context.globalAlpha = alpha * 0.24;
+                roundRectPath(context, tr.x + grid * 0.22, tr.y + grid * 0.22, grid * 0.56, grid * 0.56, 4);
+                context.fill();
+                context.restore();
             }
 
-            if (next && next.x !== undefined && isStairVisible()) {
-                context.fillStyle = 'yellow';
-                context.fillRect(next.x, next.y, grid, grid);
-            }
+            // 5. Индекс клетки игрока (для стен)
+            let i = Math.max(0, Math.min(w - 1, Math.floor(snake.x / grid)));
+            let j = Math.max(0, Math.min(h - 1, Math.floor(snake.y / grid)));
 
-            context.fillStyle = 'red';
-
-            if (q === 1) {
-                if (a && a[i] !== undefined && a[i][j - 1] !== undefined && snake.y > 0 && a[i][j - 1] !== 1) {
-                    sten.x = snake.x;
-                    sten.y = snake.y - grid / 10;
-                    context.fillRect(sten.x, sten.y, grid, grid / 10);
-                }
-                if (a && a[i] !== undefined && a[i][j + 1] !== undefined && snake.y < canvas.height - grid && a[i][j + 1] !== 1) {
-                    sten.x = snake.x;
-                    sten.y = snake.y + grid;
-                    context.fillRect(sten.x, sten.y, grid, grid / 10);
-                }
-                if (a && a[i - 1] !== undefined && a[i - 1][j] !== undefined && snake.x > 0 && a[i - 1][j] !== 1) {
-                    sten.x = snake.x - grid / 10;
-                    sten.y = snake.y;
-                    context.fillRect(sten.x, sten.y, grid / 10, grid);
-                }
-                if (a && a[i + 1] !== undefined && a[i + 1][j] !== undefined && snake.x < canvas.width - grid && a[i + 1][j] !== 1) {
-                    sten.x = snake.x + grid;
-                    sten.y = snake.y;
-                    context.fillRect(sten.x, sten.y, grid / 10, grid);
-                }
-            }
-
-            if (q === 2) {
-                if (b && b[i] !== undefined && b[i][j - 1] !== undefined && snake.y > 0 && b[i][j - 1] !== 1) {
-                    sten.x = snake.x;
-                    sten.y = snake.y - grid / 10;
-                    context.fillRect(sten.x, sten.y, grid, grid / 10);
-                }
-                if (b && b[i] !== undefined && b[i][j + 1] !== undefined && snake.y < canvas.height - grid && b[i][j + 1] !== 1) {
-                    sten.x = snake.x;
-                    sten.y = snake.y + grid;
-                    context.fillRect(sten.x, sten.y, grid, grid / 10);
-                }
-                if (b && b[i - 1] !== undefined && b[i - 1][j] !== undefined && snake.x > 0 && b[i - 1][j] !== 1) {
-                    sten.x = snake.x - grid / 10;
-                    sten.y = snake.y;
-                    context.fillRect(sten.x, sten.y, grid / 10, grid);
-                }
-                if (b && b[i + 1] !== undefined && b[i + 1][j] !== undefined && snake.x < canvas.width - grid && b[i + 1][j] !== 1) {
-                    sten.x = snake.x + grid;
-                    sten.y = snake.y;
-                    context.fillRect(sten.x, sten.y, grid / 10, grid);
-                }
-            }
-
-            context.fillStyle = (k == 1) ? '#00aeff' : '#CC66FF';
-            context.fillRect(snake.x, snake.y, grid, grid);
-
+            // Инфо-окно рисуется под выходом, лестницей, стенами и игроком, чтобы не перекрывать их
             showScore();
+
+            // 6. БЕЛЫЙ ВЫХОД (строго по оригинальным правилам видимости!)
+            const exitVisibleAdjacent =
+                (win && win.x !== undefined && k == 1 && q == w1 && (win.x - snake.x <= 1 * grid) && (win.x - snake.x >= -1 * grid) && (win.y - snake.y <= 1 * grid) && (win.y - snake.y >= -1 * grid)) ||
+                (win1 && win1.x !== undefined && k == 2 && q == w2 && (win1.x - snake.x <= 1 * grid) && (win1.x - snake.x >= -1 * grid) && (win1.y - snake.y <= 1 * grid) && (win1.y - snake.y >= -1 * grid));
+            const exitVisibleSonar =
+                (k == 1 && c == 1 && q == w1 && win) ||
+                (k == 2 && c == 1 && q == w2 && win1);
+
+            if (exitVisibleAdjacent || exitVisibleSonar) {
+                const exObj = (k == 1) ? win : win1;
+                if (exObj && exObj.x !== undefined) {
+                    const ecx = exObj.x + grid / 2;
+                    const ecy = exObj.y + grid / 2;
+                    const pulse = 1 + Math.sin(fx.time * 5) * 0.14;
+
+                    context.save();
+                    // Пульсирующее кольцо вокруг выхода
+                    context.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+                    context.lineWidth = 2;
+                    context.beginPath();
+                    context.arc(ecx, ecy, grid * 0.72 * pulse, 0, Math.PI * 2);
+                    context.stroke();
+
+                    // Сияющий белый квадрат-портал
+                    context.fillStyle = '#ffffff';
+                    context.shadowColor = '#ffffff';
+                    context.shadowBlur = 20;
+                    roundRectPath(context, exObj.x + 2, exObj.y + 2, grid - 4, grid - 4, 5);
+                    context.fill();
+                    context.shadowBlur = 0;
+
+                    // Ромб внутри
+                    context.strokeStyle = '#0c0c0c';
+                    context.lineWidth = 2;
+                    context.beginPath();
+                    context.moveTo(ecx, exObj.y + 6);
+                    context.lineTo(exObj.x + grid - 6, ecy);
+                    context.lineTo(ecx, exObj.y + grid - 6);
+                    context.lineTo(exObj.x + 6, ecy);
+                    context.closePath();
+                    context.stroke();
+                    context.restore();
+                }
+            }
+
+            // 7. ЖЁЛТАЯ ЛЕСТНИЦА (строго по оригинальному правилу isStairVisible!)
+            if (next && next.x !== undefined && isStairVisible()) {
+                const ncx = next.x + grid / 2;
+                const ncy = next.y + grid / 2;
+                const pulse = 0.88 + Math.sin(fx.time * 4.5) * 0.12;
+
+                context.save();
+                context.strokeStyle = 'rgba(255, 214, 10, 0.4)';
+                context.lineWidth = 2;
+                context.beginPath();
+                context.arc(ncx, ncy, grid * 0.7 * pulse, 0, Math.PI * 2);
+                context.stroke();
+
+                context.fillStyle = '#ffd60a';
+                context.shadowColor = '#ffd60a';
+                context.shadowBlur = 16;
+                roundRectPath(context, next.x + 2, next.y + 2, grid - 4, grid - 4, 5);
+                context.fill();
+                context.shadowBlur = 0;
+
+                // Символ ступенек
+                context.strokeStyle = '#0c0c0c';
+                context.lineWidth = 2;
+                for (let st = 0; st < 3; st++) {
+                    const sy = next.y + 6 + st * 6;
+                    context.beginPath();
+                    context.moveTo(next.x + 5, sy);
+                    context.lineTo(next.x + grid - 5, sy);
+                    context.stroke();
+                }
+                context.restore();
+            }
+
+            // 8. КРАСНЫЕ ЛАЗЕР-СТЕНЫ ВОКРУГ ИГРОКА (строго те же проверки a/b!)
+            const floorMat = (q === 1) ? a : b;
+            const drawWallBar = (wx, wy, ww, wh) => {
+                context.save();
+                context.fillStyle = '#ff1744';
+                context.shadowColor = '#ff0033';
+                context.shadowBlur = 12 + Math.sin(fx.time * 7) * 3;
+                context.fillRect(wx, wy, ww, wh);
+                context.shadowBlur = 0;
+                context.fillStyle = '#ffb3c1';
+                if (ww > wh) context.fillRect(wx + 2, wy + wh * 0.35, ww - 4, Math.max(1, wh * 0.3));
+                else context.fillRect(wx + ww * 0.35, wy + 2, Math.max(1, ww * 0.3), wh - 4);
+                context.restore();
+            };
+
+            const barT = Math.max(3, grid / 7.5);
+            if (floorMat && floorMat[i]) {
+                if (floorMat[i][j - 1] !== undefined && snake.y > 0 && floorMat[i][j - 1] !== 1) {
+                    sten.x = snake.x; sten.y = snake.y - barT;
+                    drawWallBar(sten.x, sten.y, grid, barT);
+                }
+                if (floorMat[i][j + 1] !== undefined && snake.y < canvas.height - grid && floorMat[i][j + 1] !== 1) {
+                    sten.x = snake.x; sten.y = snake.y + grid;
+                    drawWallBar(sten.x, sten.y, grid, barT);
+                }
+                if (floorMat[i - 1] && floorMat[i - 1][j] !== undefined && snake.x > 0 && floorMat[i - 1][j] !== 1) {
+                    sten.x = snake.x - barT; sten.y = snake.y;
+                    drawWallBar(sten.x, sten.y, barT, grid);
+                }
+                if (floorMat[i + 1] && floorMat[i + 1][j] !== undefined && snake.x < canvas.width - grid && floorMat[i + 1][j] !== 1) {
+                    sten.x = snake.x + grid; sten.y = snake.y;
+                    drawWallBar(sten.x, sten.y, barT, grid);
+                }
+            }
+
+            // 9. АКТИВНЫЙ ИГРОК (плавно скользящий светящийся квадрат)
+            context.save();
+            const pulseS = 1 + Math.sin(fx.time * 4) * 0.04;
+            const ps = grid * pulseS;
+            const px = pcx - ps / 2;
+            const py = pcy - ps / 2;
+            context.shadowColor = playerColor;
+            context.shadowBlur = 18;
+            roundRectPath(context, px + 1, py + 1, ps - 2, ps - 2, 5);
+            context.fillStyle = playerColor;
+            context.fill();
+            context.shadowBlur = 0;
+
+            // Внутренний блик
+            context.fillStyle = 'rgba(255, 255, 255, 0.35)';
+            roundRectPath(context, px + 4, py + 4, ps - 8, ps * 0.34, 3);
+            context.fill();
+
+            context.strokeStyle = '#ffffff';
+            context.lineWidth = 1.5;
+            roundRectPath(context, px + 1, py + 1, ps - 2, ps - 2, 5);
+            context.stroke();
+            context.restore();
+
+            // 10. Частицы
+            for (const pt of fx.particles) {
+                const alpha = Math.max(0, pt.life / pt.maxLife);
+                context.save();
+                context.globalAlpha = alpha;
+                context.fillStyle = pt.color;
+                context.beginPath();
+                context.arc(pt.x, pt.y, pt.r * alpha, 0, Math.PI * 2);
+                context.fill();
+                context.restore();
+            }
+
+            // 11. Всплывающие надписи
+            for (const f of fx.floaters) {
+                const alpha = Math.max(0, f.life / f.maxLife);
+                context.save();
+                context.globalAlpha = Math.min(1, alpha * 1.4);
+                context.font = 'bold ' + (grid * 0.72) + 'px Courier New';
+                context.textAlign = 'center';
+                context.textBaseline = 'middle';
+                context.strokeStyle = '#000';
+                context.lineWidth = 4;
+                context.strokeText(f.text, f.x, f.y);
+                context.fillStyle = f.color;
+                context.fillText(f.text, f.x, f.y);
+                context.restore();
+            }
+
+            // 12. Вспышка смены этажа / сонар
+            if (fx.floorFlashTimer > 0) {
+                context.save();
+                context.fillStyle = `rgba(255, 214, 10, ${(fx.floorFlashTimer * 0.16).toFixed(3)})`;
+                context.fillRect(0, 0, canvas.width, canvas.height);
+                context.restore();
+            }
+            if (fx.sonarTimer > 0) {
+                context.save();
+                const sr = (1 - fx.sonarTimer) * canvas.width * 0.8;
+                context.strokeStyle = `rgba(255, 255, 255, ${(fx.sonarTimer * 0.45).toFixed(3)})`;
+                context.lineWidth = 3;
+                context.beginPath();
+                context.arc(pcx, pcy, sr, 0, Math.PI * 2);
+                context.stroke();
+                context.restore();
+            }
+
+            // 12b. Маленький бонусный кубик (+g ходов)
+            if (fx.bonusDie.active) {
+                const bd = fx.bonusDie;
+                const rolling = bd.t < bd.rollDur;
+                const prog = Math.min(1, bd.t / bd.rollDur);
+                const hop = rolling ? Math.abs(Math.sin(prog * Math.PI * 2.2)) * grid * 1.05 * (1 - prog * 0.25) : 0;
+                const angle = rolling ? prog * Math.PI * 4 : 0;
+                const alpha = bd.t > bd.totalDur - 0.35 ? Math.max(0, (bd.totalDur - bd.t) / 0.35) : 1;
+                const dieSize = grid * 0.92;
+                const bx = Math.max(dieSize + 8, Math.min(canvas.width - dieSize - 24, bd.x));
+                const by = Math.max(dieSize + 8, bd.y - grid * 0.95 - hop);
+
+                context.save();
+                context.globalAlpha = alpha;
+                drawDie(bx, by, dieSize, rolling ? bd.showVal : bd.val, angle, '#00ff88', '#091a14');
+                if (!rolling) {
+                    context.textAlign = 'left';
+                    context.textBaseline = 'middle';
+                    context.font = 'bold ' + (grid * 0.72) + 'px Courier New';
+                    context.strokeStyle = '#000';
+                    context.lineWidth = 3.5;
+                    context.strokeText('+' + bd.val, bx + dieSize * 0.72, by + 1);
+                    context.fillStyle = '#00ff88';
+                    context.fillText('+' + bd.val, bx + dieSize * 0.72, by + 1);
+                }
+                context.restore();
+            }
+
+            // 13. Оверлей смены хода с броском 2 кубиков и суммой
+            if (isTurnChanging || fx.turnDice.active) {
+                const td = fx.turnDice;
+                const nextP = td.nextP || ((k == 1) ? 2 : 1);
+                const nextCol = (nextP == 1) ? '#00aeff' : '#CC66FF';
+                const rolling = td.t < td.rollDur;
+                const prog = Math.min(1, td.t / td.rollDur);
+                const alpha = isTurnChanging ? 1 : Math.max(0, td.fadeOut);
+
+                context.save();
+                context.globalAlpha = alpha;
+                context.fillStyle = 'rgba(0, 0, 0, 0.6)';
+                context.fillRect(0, 0, canvas.width, canvas.height);
+
+                const bw = grid * 13.5;
+                const bh = grid * 5.6;
+                const bx = (canvas.width - bw) / 2;
+                const by = (canvas.height - bh) / 2;
+                roundRectPath(context, bx, by, bw, bh, 16);
+                context.fillStyle = 'rgba(11, 15, 28, 0.94)';
+                context.fill();
+                context.strokeStyle = nextCol;
+                context.lineWidth = 2.5;
+                context.shadowColor = nextCol;
+                context.shadowBlur = 22;
+                context.stroke();
+                context.shadowBlur = 0;
+
+                context.textAlign = 'center';
+                context.textBaseline = 'middle';
+                context.fillStyle = nextCol;
+                context.font = 'bold ' + (grid * 1.0) + 'px Courier New';
+                context.fillText('ХОД ИГРОКА ' + nextP, canvas.width / 2, by + grid * 1.15);
+
+                // Подкидываемые кубики (чуть больше игрока)
+                const dieSize = grid * 1.25;
+                const hop1 = rolling ? Math.abs(Math.sin(prog * Math.PI * 2.5)) * grid * 0.85 * (1 - prog * 0.25) : 0;
+                const hop2 = rolling ? Math.abs(Math.sin((prog + 0.16) * Math.PI * 2.5)) * grid * 0.85 * (1 - prog * 0.25) : 0;
+                const ang1 = rolling ? prog * Math.PI * 3.8 : 0;
+                const ang2 = rolling ? -prog * Math.PI * 4.2 : 0;
+                const diceY = by + grid * 3.1;
+                const d1x = canvas.width / 2 - grid * 1.45;
+                const d2x = canvas.width / 2 + grid * 1.45;
+
+                drawDie(d1x, diceY - hop1, dieSize, rolling ? td.show1 : td.d1, ang1, nextCol);
+                drawDie(d2x, diceY - hop2, dieSize, rolling ? td.show2 : td.d2, ang2, nextCol);
+
+                context.fillStyle = 'rgba(255,255,255,0.65)';
+                context.font = 'bold ' + (grid * 0.82) + 'px Courier New';
+                context.fillText('+', canvas.width / 2, diceY);
+
+                // Итоговая сумма выпавших ходов
+                if (!rolling) {
+                    context.fillStyle = '#ffffff';
+                    context.shadowColor = nextCol;
+                    context.shadowBlur = 12;
+                    context.font = 'bold ' + (grid * 0.85) + 'px Courier New';
+                    context.fillText('ХОДОВ: ' + td.sum, canvas.width / 2, by + grid * 4.65);
+                    context.shadowBlur = 0;
+                } else {
+                    context.fillStyle = 'rgba(255,255,255,0.5)';
+                    context.font = 'bold ' + (grid * 0.66) + 'px Courier New';
+                    context.fillText('БРОСОК...', canvas.width / 2, by + grid * 4.65);
+                }
+
+                context.restore();
+            }
+
+            context.restore();
+        }
+
+        function animLoop(ts) {
+            if (!fx.lastTs) fx.lastTs = ts;
+            const dt = Math.min(0.05, (ts - fx.lastTs) / 1000);
+            fx.lastTs = ts;
+            fx.time += dt;
+
+            if (snake && snake.dx !== undefined && snake.dy !== undefined) {
+                fx.vx += (snake.x - fx.vx) * Math.min(1, dt * 18);
+                fx.vy += (snake.y - fx.vy) * Math.min(1, dt * 18);
+            }
+
+            fx.shakeTime = Math.max(0, fx.shakeTime - dt);
+            fx.floorFlashTimer = Math.max(0, fx.floorFlashTimer - dt * 2.2);
+            fx.sonarTimer = Math.max(0, fx.sonarTimer - dt * 1.4);
+
+            // Обновление анимации 2 кубиков при смене хода
+            if (fx.turnDice.active) {
+                const td = fx.turnDice;
+                td.t += dt;
+                if (td.t < td.rollDur) {
+                    td.flickerT += dt;
+                    if (td.flickerT >= 0.065) {
+                        td.flickerT = 0;
+                        td.show1 = getRandomInt(1, 7);
+                        td.show2 = getRandomInt(1, 7);
+                    }
+                } else if (td.t >= td.totalDur) {
+                    td.active = false;
+                }
+            }
+
+            // Обновление маленького бонусного кубика (+g ходов)
+            if (fx.bonusDie.active) {
+                const bd = fx.bonusDie;
+                bd.t += dt;
+                if (bd.t < bd.rollDur) {
+                    bd.flickerT += dt;
+                    if (bd.flickerT >= 0.06) {
+                        bd.flickerT = 0;
+                        bd.showVal = getRandomInt(1, 7);
+                    }
+                } else if (bd.t >= bd.totalDur) {
+                    bd.active = false;
+                }
+            }
+
+            for (const s of fx.snow) {
+                s.x += s.vx * dt;
+                s.y += s.vy * dt;
+                if (s.y > canvas.height + 5) { s.y = -5; s.x = Math.random() * canvas.width; }
+                if (s.x < -5) s.x = canvas.width + 5;
+                if (s.x > canvas.width + 5) s.x = -5;
+            }
+
+            for (let m = fx.trail.length - 1; m >= 0; m--) {
+                fx.trail[m].life -= dt;
+                if (fx.trail[m].life <= 0) fx.trail.splice(m, 1);
+            }
+
+            for (let m = fx.particles.length - 1; m >= 0; m--) {
+                const pt = fx.particles[m];
+                pt.x += pt.vx * dt;
+                pt.y += pt.vy * dt;
+                pt.vx *= 0.92;
+                pt.vy *= 0.92;
+                pt.life -= dt;
+                if (pt.life <= 0) fx.particles.splice(m, 1);
+            }
+
+            for (let m = fx.floaters.length - 1; m >= 0; m--) {
+                const f = fx.floaters[m];
+                f.y -= 26 * dt;
+                f.life -= dt;
+                if (f.life <= 0) fx.floaters.splice(m, 1);
+            }
+
+            drawMazeFrame();
+            requestAnimationFrame(animLoop);
         }
 
         async function processDirectionMove(direction) {
@@ -1395,6 +2023,10 @@
             }
 
             if (moved) {
+                // Добавляем предыдущую клетку в короткий след
+                fx.trail.push({ x: snake.dx, y: snake.dy, life: 1.4 });
+                if (fx.trail.length > 7) fx.trail.shift();
+
                 snake.dx = newX;
                 snake.dy = newY;
 
@@ -1406,6 +2038,21 @@
                 }
                 if (c === 0) {
                     r += g;
+                    fx.bonusDie = {
+                        active: true,
+                        t: 0,
+                        rollDur: 0.45,
+                        totalDur: 1.35,
+                        val: g,
+                        showVal: getRandomInt(1, 7),
+                        flickerT: 0,
+                        x: snake.dx + grid / 2,
+                        y: snake.dy + grid / 2
+                    };
+                    spawnBurst(snake.dx + grid / 2, snake.dy + grid / 2, '#00ff88', 12, 80, 2.6);
+                } else if (c === 1) {
+                    fx.sonarTimer = 1.0;
+                    spawnFloater(snake.dx + grid / 2, snake.dy - 12, 'ВЫХОД ВИДЕН!', '#ffffff');
                 }
 
                 snake.x = snake.dx;
@@ -1431,6 +2078,10 @@
                 } else if (gameMode === 'online') {
                     saveGameState();
                 }
+            } else {
+                // Микро-отклик при упирании в стену
+                addShake(3.5, 0.14);
+                spawnBurst(snake.dx + grid / 2, snake.dy + grid / 2, '#ff1744', 6, 45, 2);
             }
         }
 
@@ -1493,6 +2144,7 @@
 
         showModeSelection();
         cleanupOldGames();
+        requestAnimationFrame(animLoop);
     </script>
 </body>
 </html>
