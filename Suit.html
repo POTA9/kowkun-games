@@ -21,6 +21,18 @@
             height: 100%;
             margin: 0;
         }
+        *,
+        html,
+        body,
+        canvas,
+        button {
+            -webkit-tap-highlight-color: rgba(0, 0, 0, 0) !important;
+            -webkit-tap-highlight-color: transparent !important;
+            -webkit-touch-callout: none;
+            -webkit-user-select: none;
+            user-select: none;
+            outline: none;
+        }
         body {
             background: radial-gradient(circle at 50% 45%, #0c0918 0%, #000000 72%);
             display: flex;
@@ -38,6 +50,7 @@
                 inset 0 0 16px rgba(153, 102, 255, 0.12);
             cursor: pointer;
             transition: box-shadow 0.25s ease;
+            touch-action: manipulation;
         }
         canvas:hover {
             box-shadow:
@@ -1829,7 +1842,7 @@
                     fx.buyFlash = 1;
                     fx.deckPulse = 1;
                     spawnBurst(4.5 * grid, 4 * grid, '#00FFFF', 22, 1.8, 3.2);
-                    spawnFloater(4.5 * grid, 3.5 * grid, '+Колода', '#00FFFF', 1.05);
+                    spawnFloater(4.5 * grid, 3.5 * grid, '+36 КАРТ', '#00FFFF', 1.05);
 
                     tp();
                     n = 3;
