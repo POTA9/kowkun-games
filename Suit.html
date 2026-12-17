@@ -22,20 +22,34 @@
             margin: 0;
         }
         body {
-            background: black;
+            background: radial-gradient(circle at 50% 45%, #0c0918 0%, #000000 72%);
             display: flex;
             align-items: center;
             justify-content: center;
             touch-action: none;
+            overflow: hidden;
         }
         canvas {
-            border: 1px solid white;
+            border: 1.5px solid rgba(224, 255, 255, 0.72);
+            border-radius: 14px;
+            box-shadow:
+                0 0 38px rgba(153, 102, 255, 0.28),
+                0 0 12px rgba(0, 255, 255, 0.14),
+                inset 0 0 16px rgba(153, 102, 255, 0.12);
+            cursor: pointer;
+            transition: box-shadow 0.25s ease;
+        }
+        canvas:hover {
+            box-shadow:
+                0 0 46px rgba(153, 102, 255, 0.36),
+                0 0 16px rgba(0, 255, 255, 0.2);
         }
         .gameover-modal {
             position: fixed;
             inset: 0;
             background: rgba(0, 0, 0, 0.84);
-            backdrop-filter: blur(4px);
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
             display: none;
             align-items: center;
             justify-content: center;
@@ -45,47 +59,82 @@
         }
         .gameover-modal.show {
             display: flex;
+            animation: modalFadeIn 0.26s ease forwards;
+        }
+        @keyframes modalFadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        @keyframes cardPopIn {
+            0% { opacity: 0; transform: translateY(16px) scale(0.92); }
+            100% { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        @keyframes pulseGlowPurple {
+            0%, 100% { box-shadow: 0 0 28px rgba(153, 102, 255, 0.38), inset 0 0 18px rgba(153, 102, 255, 0.1); }
+            50% { box-shadow: 0 0 42px rgba(0, 255, 255, 0.32), 0 0 22px rgba(153, 102, 255, 0.45), inset 0 0 20px rgba(0, 255, 255, 0.08); }
+        }
+        @keyframes pulseGlowRed {
+            0%, 100% { box-shadow: 0 0 28px rgba(220, 20, 60, 0.4), inset 0 0 18px rgba(220, 20, 60, 0.12); }
+            50% { box-shadow: 0 0 44px rgba(220, 20, 60, 0.6), inset 0 0 24px rgba(220, 20, 60, 0.18); }
         }
         .gameover-card {
-            background: #12121e;
+            background: linear-gradient(165deg, #161529 0%, #10101b 100%);
             border: 2px solid #9966FF;
-            border-radius: 16px;
-            padding: 26px 22px;
+            border-radius: 18px;
+            padding: 28px 24px 24px;
             width: 100%;
-            max-width: 330px;
+            max-width: 340px;
             text-align: center;
             color: #ffffff;
             font-family: monospace;
-            box-shadow: 0 0 28px rgba(153, 102, 255, 0.35);
+            animation: cardPopIn 0.32s cubic-bezier(0.2, 1.25, 0.4, 1) forwards, pulseGlowPurple 3s ease-in-out infinite;
         }
         .gameover-card.dead {
             border-color: #dc143c;
-            box-shadow: 0 0 28px rgba(220, 20, 60, 0.35);
+            animation: cardPopIn 0.32s cubic-bezier(0.2, 1.25, 0.4, 1) forwards, pulseGlowRed 2.4s ease-in-out infinite;
         }
         .gameover-title {
-            font-size: 26px;
+            font-size: 28px;
             font-weight: 700;
+            letter-spacing: 0.06em;
             margin: 0 0 8px;
             color: #9966FF;
+            text-shadow: 0 0 14px rgba(153, 102, 255, 0.55);
         }
         .gameover-card.dead .gameover-title {
             color: #dc143c;
+            text-shadow: 0 0 16px rgba(220, 20, 60, 0.6);
         }
         .gameover-reason {
             font-size: 14px;
             color: #e0ffff;
             margin: 0 0 18px;
+            opacity: 0.92;
         }
         .gameover-stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 22px;
+            font-size: 14px;
+            color: #dcdcf5;
+        }
+        .gameover-stats > span {
+            background: rgba(255, 255, 255, 0.045);
+            border: 1px solid rgba(153, 102, 255, 0.25);
+            border-radius: 12px;
+            padding: 10px 8px;
             display: flex;
             flex-direction: column;
-            gap: 6px;
-            margin-bottom: 22px;
-            font-size: 15px;
-            color: #dcdcf5;
+            gap: 4px;
+        }
+        .gameover-card.dead .gameover-stats > span {
+            border-color: rgba(220, 20, 60, 0.28);
         }
         .gameover-stats strong {
             color: #00FFFF;
+            font-size: 20px;
+            text-shadow: 0 0 10px rgba(0, 255, 255, 0.45);
         }
         .restart-btn {
             width: 100%;
@@ -97,12 +146,19 @@
             font-family: monospace;
             font-size: 16px;
             font-weight: 700;
+            letter-spacing: 0.03em;
             cursor: pointer;
             touch-action: manipulation;
-            transition: transform 0.1s ease, opacity 0.15s ease;
+            box-shadow: 0 6px 18px rgba(153, 102, 255, 0.35);
+            transition: transform 0.12s ease, filter 0.15s ease, box-shadow 0.15s ease;
         }
         .gameover-card.dead .restart-btn {
             background: linear-gradient(135deg, #dc143c, #9966FF);
+            box-shadow: 0 6px 18px rgba(220, 20, 60, 0.35);
+        }
+        .restart-btn:hover {
+            filter: brightness(1.09);
+            transform: translateY(-1px);
         }
         .restart-btn:active,
         .choose-btn:active {
@@ -117,16 +173,20 @@
         .choose-btn {
             width: 100%;
             padding: 12px 18px;
-            border: 1px solid rgba(255, 255, 255, 0.25);
+            border: 1px solid rgba(224, 255, 255, 0.28);
             border-radius: 12px;
-            background: rgba(255, 255, 255, 0.08);
-            color: #ffffff;
+            background: rgba(224, 255, 255, 0.07);
+            color: #e0ffff;
             font-family: monospace;
             font-size: 15px;
             font-weight: 700;
             cursor: pointer;
             touch-action: manipulation;
-            transition: transform 0.1s ease, opacity 0.15s ease;
+            transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+        }
+        .choose-btn:hover {
+            background: rgba(153, 102, 255, 0.18);
+            border-color: rgba(153, 102, 255, 0.65);
         }
     </style>
 </head>
@@ -138,8 +198,8 @@
             <h2 id="gameOverTitle" class="gameover-title">GAME OVER!</h2>
             <p id="gameOverReason" class="gameover-reason"></p>
             <div class="gameover-stats">
-                <span>Этаж: <strong id="finalFloor">0</strong></span>
-                <span>Рекорд: <strong id="finalRecord">0</strong></span>
+                <span>Этаж <strong id="finalFloor">0</strong></span>
+                <span>Рекорд <strong id="finalRecord">0</strong></span>
             </div>
             <div class="gameover-buttons">
                 <button id="restartBtn" class="restart-btn" type="button">Начать заново</button>
@@ -349,6 +409,116 @@
         const changeCharBtn = document.getElementById('changeCharBtn');
         let lastSelectedBost = 4;
 
+        // -----------------------------------------------------------
+        // ВИЗУАЛЬНЫЕ ЭФФЕКТЫ, АНИМАЦИИ И ЧАСТИЦЫ (механику не меняют!)
+        // -----------------------------------------------------------
+        const fx = {
+            time: 0,
+            lastTs: 0,
+            // Текущий индекс n, который отображается на экране (для анимации раздачи)
+            viewN: 0,
+            viewP: 33,
+            cardDealAnim: [1, 1, 1],
+            cardPressAnim: [0, 0, 0],
+            hoverCell: { i: 0, j: 0, px: canvas.width / 2, py: canvas.height / 2, inside: false },
+            displayHp: 100,
+            displayHpb: hpb,
+            enemyMaxHp: hpb,
+            enemyHitFlash: 0,
+            enemyRecoil: 0,
+            enemySpawnAnim: 1,
+            playerHitFlash: 0,
+            buyFlash: 0,
+            deckPulse: 0,
+            shakeTime: 0,
+            shakeMag: 0,
+            floorBanner: { text: '', sub: '', timer: 0, maxTimer: 1.5, color: '#00FFFF' },
+            floaters: [],
+            particles: [],
+            ambientSuits: [],
+            lastTurnCardInfo: null
+        };
+
+        // Фоновые масти для атмосферы
+        const suitSymbols = ['♥', '♦', '♣', '♠'];
+        const suitColors = ['#dc143c', '#CC5500', '#9966FF', '#00FFFF'];
+        for (let s = 0; s < 16; s++) {
+            const idx = s % 4;
+            fx.ambientSuits.push({
+                x: Math.random() * canvas.width,
+                y: Math.random() * canvas.height,
+                vy: -8 - Math.random() * 14,
+                vx: (Math.random() - 0.5) * 6,
+                sym: suitSymbols[idx],
+                col: suitColors[idx],
+                size: grid * (0.13 + Math.random() * 0.14),
+                alpha: 0.06 + Math.random() * 0.08,
+                phase: Math.random() * Math.PI * 2
+            });
+        }
+
+        function addShake(mag, dur = 0.22) {
+            fx.shakeMag = Math.max(fx.shakeMag, mag);
+            fx.shakeTime = Math.max(fx.shakeTime, dur);
+        }
+
+        function spawnFloater(x, y, text, color, scale = 1) {
+            fx.floaters.push({
+                x, y, text, color, scale,
+                vy: -grid * 0.65,
+                life: 1.0,
+                maxLife: 1.0
+            });
+        }
+
+        function spawnBurst(x, y, color, count = 14, speed = 1.4, size = 3.2) {
+            for (let m = 0; m < count; m++) {
+                const ang = Math.random() * Math.PI * 2;
+                const sp = (0.35 + Math.random() * 0.85) * speed * grid;
+                fx.particles.push({
+                    x, y,
+                    vx: Math.cos(ang) * sp,
+                    vy: Math.sin(ang) * sp,
+                    color,
+                    r: size * (0.55 + Math.random() * 0.85),
+                    life: 0.42 + Math.random() * 0.38,
+                    maxLife: 0.8
+                });
+            }
+        }
+
+        function triggerCardDealAnim() {
+            fx.cardDealAnim = [0, -0.18, -0.36];
+        }
+
+        function roundRectPath(ctx, rx, ry, rw, rh, rad) {
+            const r = Math.min(rad, rw / 2, rh / 2);
+            ctx.beginPath();
+            ctx.moveTo(rx + r, ry);
+            ctx.arcTo(rx + rw, ry, rx + rw, ry + rh, r);
+            ctx.arcTo(rx + rw, ry + rh, rx, ry + rh, r);
+            ctx.arcTo(rx, ry + rh, rx, ry, r);
+            ctx.arcTo(rx, ry, rx + rw, ry, r);
+            ctx.closePath();
+        }
+
+        canvas.addEventListener('pointermove', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            const px = (e.clientX - rect.left) * (canvas.width / rect.width);
+            const py = (e.clientY - rect.top) * (canvas.height / rect.height);
+            fx.hoverCell.px = px;
+            fx.hoverCell.py = py;
+            fx.hoverCell.i = Math.floor(px / grid) + 1;
+            fx.hoverCell.j = Math.floor(py / grid) + 1;
+            fx.hoverCell.inside = true;
+        });
+
+        canvas.addEventListener('pointerleave', () => {
+            fx.hoverCell.inside = false;
+            fx.hoverCell.i = 0;
+            fx.hoverCell.j = 0;
+        });
+
         function shuffleDeck() {
             for (let idx = 0; idx < 36; idx++) {
                 a[idx] = 0;
@@ -395,6 +565,14 @@
             shuffleDeck();
             gameOver = false;
             gameOverModal.classList.remove('show');
+            // Сброс визуала
+            fx.displayHp = 100;
+            fx.displayHpb = hpb;
+            fx.enemyMaxHp = hpb;
+            fx.enemySpawnAnim = 0;
+            fx.floaters = [];
+            fx.particles = [];
+            fx.floorBanner.timer = 0;
         }
 
         function startRunWithCharacter(selectedBost) {
@@ -417,6 +595,12 @@
                 bost2 = (2 - hp / 100).toFixed(2);
             }
 
+            fx.displayHp = hp;
+            fx.displayHpb = hpb;
+            fx.enemyMaxHp = hpb;
+            fx.viewN = 0;
+            fx.viewP = p;
+            triggerCardDealAnim();
             tp();
             n = 3;
         }
@@ -454,283 +638,973 @@
             }
         });
 
+        // Сохраняет текущий индекс n/p для анимированной перерисовки
         function tp() {
-            context.fillStyle = '#000';
-            context.fillRect(0, 0, canvas.width, canvas.height);
-
-            for (let i = 0; i < 3; i++) {
-                context.font = grid / 4 + 'px monospace';
-                context.textAlign = 'center';
-                context.textBaseline = 'middle';
-                context.fillStyle = '#e0ffff';
-                context.fillRect(i * grid + 1, canvas.height - (2 * grid), grid - 1, grid * 2 - 1);
-
-                context.fillStyle = '#9966FF';
-                if ((a[i + n] - 1) % 9 + 6 < 11) {
-                    context.fillText((a[i + n] - 1) % 9 + 6, i * grid + grid * 3 / 5, canvas.height - ((2 * grid) - grid / 4));
-                } else if ((a[i + n] - 1) % 9 + 6 == 11) {
-                    context.fillText('J', i * grid + grid * 3 / 5, canvas.height - ((2 * grid) - grid / 4));
-                } else if ((a[i + n] - 1) % 9 + 6 == 12) {
-                    context.fillText('Q', i * grid + grid * 3 / 5, canvas.height - ((2 * grid) - grid / 4));
-                } else if ((a[i + n] - 1) % 9 + 6 == 13) {
-                    context.fillText('K', i * grid + grid * 3 / 5, canvas.height - ((2 * grid) - grid / 4));
-                } else if ((a[i + n] - 1) % 9 + 6 == 14) {
-                    context.fillText('T', i * grid + grid * 3 / 5, canvas.height - ((2 * grid) - grid / 4));
-                }
-
-                if (Math.floor((a[i + n] - 1) / 9) == 0) {
-                    context.fillText('♥ ', i * grid + grid / 3, canvas.height - ((2 * grid) - grid / 4));
-                    context.font = grid / 8 + 'px monospace';
-                    context.fillStyle = '#dc143c';
-                    context.fillText('Хил', i * grid + grid / 2, canvas.height - ((2 * grid) - grid));
-                    context.font = grid / 6 + 'px monospace';
-                    context.fillText(Math.ceil(((a[i + n] - 1) % 9 + 6) * bost1), i * grid + grid / 2, canvas.height - grid / 2);
-                } else if (Math.floor((a[i + n] - 1) / 9) == 1) {
-                    context.fillText('♦ ', i * grid + grid / 3, canvas.height - ((2 * grid) - grid / 4));
-                    context.font = grid / 8 + 'px monospace';
-                    context.fillStyle = '#CC5500';
-                    context.fillText('Золото', i * grid + grid / 2, canvas.height - ((2 * grid) - grid));
-                    context.font = grid / 6 + 'px monospace';
-                    context.fillText(Math.ceil(((a[i + n] - 1) % 9 + 6) * bost3), i * grid + grid / 2, canvas.height - grid / 2);
-                } else if (Math.floor((a[i + n] - 1) / 9) == 2) {
-                    context.fillText('♣ ', i * grid + grid / 3, canvas.height - ((2 * grid) - grid / 4));
-                    context.font = grid / 10 + 'px monospace';
-                    context.fillStyle = '#000';
-                    context.fillText('x2 Урон', i * grid + grid / 2, canvas.height - ((2 * grid) - grid));
-                    context.fillText('x0.5 Урон себе', i * grid + grid / 2, canvas.height - ((2 * grid) - grid - grid / 8));
-                    context.font = grid / 6 + 'px monospace';
-                    context.fillText(Math.ceil((((a[i + n] - 1) % 9 + 6)) * (2 * bost2)), i * grid + grid / 2, canvas.height - grid / 2);
-                    context.fillText(Math.ceil((((a[i + n] - 1) % 9 + 6)) / 2), i * grid + grid / 2, canvas.height - grid / 2 + grid / 4);
-                } else if (Math.floor((a[i + n] - 1) / 9) == 3) {
-                    context.fillText('♠ ', i * grid + grid / 3, canvas.height - ((2 * grid) - grid / 4));
-                    context.font = grid / 8 + 'px monospace';
-                    context.fillStyle = '#000';
-                    context.fillText('Урон', i * grid + grid / 2, canvas.height - ((2 * grid) - grid));
-                    context.font = grid / 6 + 'px monospace';
-                    context.fillText(Math.ceil(((a[i + n] - 1) % 9 + 6) * bost2), i * grid + grid / 2, canvas.height - grid / 2);
-                }
-            }
-
-            context.font = grid / 2 + 'px monospace';
-            if (p > 0) {
-                context.fillStyle = '#00FFFF';
-                context.fillRect(4 * grid, canvas.height - (2 * grid), grid - 1, grid * 2 - 1);
-                context.fillStyle = '#9966FF';
-                context.fillText(p, 4 * grid + grid / 2, canvas.height - ((2 * grid) - grid));
-            } else if (p == 0) {
-                context.fillStyle = '#000';
-                context.fillRect(4 * grid, canvas.height - (2 * grid), grid - 1, grid * 2 - 1);
-            } else if (p < -1) {
-                context.fillStyle = '#000';
-                context.fillRect(0, 3 * grid, grid * 3, grid * 2);
-            }
-
-            context.fillStyle = '#99FFFF';
-            context.fillRect(3 * grid + 1, canvas.height - grid, grid - 2, grid - 1);
-            context.font = grid / 8 + 'px monospace';
-            context.fillStyle = '#9966FF';
-            context.fillText('Докуп карт', 3 * grid + grid / 2, canvas.height - ((2 * grid) - grid * 3 / 2 + grid / 4));
-            context.fillText('Цена: ' + Math.floor(30 / bost4) , 3 * grid + grid / 2, canvas.height - ((2 * grid) - grid * 3 / 2 + grid / 12));
-            context.fillStyle = '#CC5500';
-            
-            context.fillText( 'Золото: ' + g, 3 * grid + grid / 2, canvas.height - ((2 * grid) - grid * 3 / 2 - grid / 8));
-
-            context.fillStyle = '#000';
-            context.fillRect(3 * grid + 1, canvas.height - 2 * grid, grid - 2, grid - 1);
-
-            context.fillStyle = '#dc143c';
-            context.globalAlpha = hp / 100;
-            context.fillRect(3 * grid + 1, canvas.height - 2 * grid, grid - 2, grid - 1);
-            context.globalAlpha = 1;
-
-            context.fillStyle = '#e0ffff';
-            context.fillRect(3 * grid, 1, grid * 2 - 1, grid * 3 - 2);
-
-            context.font = grid / 6 + 'px monospace';
-            context.fillText(hp + ' ♥', 3 * grid + grid / 2, canvas.height - ((3 * grid) - grid * 3 / 2));
-
-            context.fillStyle = '#9966FF';
-            context.font = grid / 6 + 'px monospace';
-            if (hpb < 26) {
-                context.fillStyle = '#dc143c';
-            }
-            context.fillText(hpb + ' ♥ Врага', canvas.width - grid, grid *  8 / 10);
-            context.fillStyle = '#9966FF';
-context.fillText('---', canvas.width - grid, grid *  6 / 10);
-context.fillText('---', canvas.width - grid, grid);
-            context.fillText('Этаж: ' + dam, canvas.width - grid, grid *  4 / 10);
-            if (t > 0) {
-                context.fillText('Рекорд: ' + t, canvas.width - grid, grid *  2 / 10);
-            }
-
-            context.fillText('Ход: ' + tkl, canvas.width - grid, grid * 12 / 10);
-
-            if (bost !== 1) {
-                if (tkl % 10 == 0 && tkl > 0) {
-                    context.fillText('Урон врага: ' + k + '+' + Math.floor(tkl / 10), canvas.width - grid, grid * 14 / 10);
-                } else {
-                    context.fillText('Урон врага: ' + k, canvas.width - grid, grid * 14 / 10);
-                }
-            } else {
-                if (Math.floor(tkl / 10) > 0) {
-                    context.fillText('Урон врага: ' + k + '+' + Math.floor(tkl / 10), canvas.width - grid, grid * 14 / 10);
-                } else {
-                    context.fillText('Урон врага: ' + k, canvas.width - grid, grid * 14 / 10);
-                }
-            }
-
-            context.fillStyle = col;
-            context.fillRect(grid / 2, grid / 2, grid * 2, grid * 2);
-
-            context.fillStyle = '#000';
-            context.fillRect(grid - grid * 3 / 20, grid * 2 + grid * 1 / 20, grid + grid * 6 / 20, grid / 6 - grid * 6 / 20);
-
-            context.font = grid / 2 + 'px monospace';
-            context.fillStyle = '#e0ffff';
-            context.fillText('0   0', grid * 3 / 2, grid / 2);
-
-            if (bost == 1) {
-                context.textAlign = 'center';
-                context.textBaseline = 'middle';
-                context.font = grid / 4 + 'px monospace';
-                context.fillStyle = '#9966FF';
-                context.fillText('♥', canvas.width - 2 * grid + grid / 4, 3 / 2 * grid + grid / 4 + grid / 8);
-                context.font = grid / 5 + 'px monospace';
-                context.fillText('Чума', canvas.width - 2 * grid + grid, 3 / 2 * grid + grid / 4 + grid / 8);
-                context.font = grid / 6 + 'px monospace';
-                context.textAlign = 'left';
-                context.fillText('x1.5 Хил', canvas.width - 2 * grid + grid / 4, 3 / 2 * grid + grid / 2 + grid / 6);
-                context.fillStyle = '#dc143c';
-                context.fillText('x0.9 Урон', canvas.width - 2 * grid + grid / 4, 3 / 2 * grid + grid / 2 + grid / 6 * 2);
-                context.fillStyle = '#000';
-                context.fillText('Босс +', canvas.width - 2 * grid + grid / 4, 3 / 2 * grid + grid / 2 + grid / 6 * 3);
-            } else if (bost == 2) {
-                context.textAlign = 'center';
-                context.textBaseline = 'middle';
-                context.font = grid / 4 + 'px monospace';
-                context.fillStyle = '#9966FF';
-                context.fillText('♦', canvas.width - 2 * grid + grid / 4, 3 / 2 * grid + grid / 4 + grid / 8);
-                context.font = grid / 5 + 'px monospace';
-                context.fillText('Голод', canvas.width - 2 * grid + grid, 3 / 2 * grid + grid / 4 + grid / 8);
-                context.font = grid / 6 + 'px monospace';
-                context.textAlign = 'left';
-                context.fillText('x1.5 Золото', canvas.width - 2 * grid + grid / 4, 3 / 2 * grid + grid / 2 + grid / 6);
-                context.fillText('+50 Золото', canvas.width - 2 * grid + grid / 4, 3 / 2 * grid + grid / 2 + grid / 6 * 2);
-                context.fillStyle = '#dc143c';
-                context.fillText('x2 Докуп', canvas.width - 2 * grid + grid / 4, 3 / 2 * grid + grid / 2 + grid / 6 * 3);
-                context.fillStyle = '#000';
-                context.fillText('x' + bost1 + ' Хил', canvas.width - 2 * grid + grid / 4, 3 / 2 * grid + grid / 2 + grid / 6 * 4);
-                context.fillText('x' + bost2 + ' Урон', canvas.width - 2 * grid + grid / 4, 3 / 2 * grid + grid / 2 + grid / 6 * 5);
-            } else if (bost == 3) {
-                context.textAlign = 'center';
-                context.textBaseline = 'middle';
-                context.font = grid / 4 + 'px monospace';
-                context.fillStyle = '#9966FF';
-                context.fillText('♣', canvas.width - 2 * grid + grid / 4, 3 / 2 * grid + grid / 4 + grid / 8);
-                context.font = grid / 5 + 'px monospace';
-                context.fillText('Смерть', canvas.width - 2 * grid + grid, 3 / 2 * grid + grid / 4 + grid / 8);
-                context.font = grid / 6 + 'px monospace';
-                context.textAlign = 'left';
-                context.fillStyle = '#000';
-                context.fillText('x' + bost2 + ' Урон', canvas.width - 2 * grid + grid / 4, 3 / 2 * grid + grid / 2 + grid / 6 * 2);
-                context.fillStyle = '#dc143c';
-                context.fillText('x0.75 ♥', canvas.width - 2 * grid + grid / 4, 3 / 2 * grid + grid / 2 + grid / 6);
-            } else if (bost == 4) {
-                context.textAlign = 'center';
-                context.textBaseline = 'middle';
-                context.font = grid / 4 + 'px monospace';
-                context.fillStyle = '#9966FF';
-                context.fillText('♠', canvas.width - 2 * grid + grid / 4, 3 / 2 * grid + grid / 4 + grid / 8);
-                context.font = grid / 5 + 'px monospace';
-                context.fillText('Война', canvas.width - 2 * grid + grid, 3 / 2 * grid + grid / 4 + grid / 8);
-                context.font = grid / 6 + 'px monospace';
-                context.textAlign = 'left';
-                context.fillStyle = '#000';
-                context.fillText('Классика', canvas.width - 2 * grid + grid / 4, 3 / 2 * grid + grid / 2 + grid / 6);
-            }
+            fx.viewN = n;
+            fx.viewP = p;
+            triggerCardDealAnim();
+            renderFrame();
         }
 
         function drawStartScreen() {
+            renderStartScreenFrame();
+        }
+
+        // -----------------------------------------------------------
+        // КРАСИВАЯ ОТРИСОВКА ФОНА (чёрный + лёгкие парящие масти)
+        // -----------------------------------------------------------
+        function drawAmbientBackground() {
             context.fillStyle = '#000';
             context.fillRect(0, 0, canvas.width, canvas.height);
 
-            context.fillStyle = '#dc143c';
-            context.fillRect(0, canvas.height / 2 - 1, canvas.width, 1);
-            context.fillRect(canvas.width / 2 - 1, 0, 1, canvas.height);
+            // Тонкая сетка
+            context.save();
+            context.strokeStyle = 'rgba(153, 102, 255, 0.07)';
+            context.lineWidth = 1;
+            for (let gx = 1; gx < w; gx++) {
+                context.beginPath();
+                context.moveTo(gx * grid, 0);
+                context.lineTo(gx * grid, canvas.height);
+                context.stroke();
+            }
+            for (let gy = 1; gy < h; gy++) {
+                context.beginPath();
+                context.moveTo(0, gy * grid);
+                context.lineTo(canvas.width, gy * grid);
+                context.stroke();
+            }
 
-            for (let j = 0; j < 2; j++) {
-                for (let i = 0; i < 2; i++) {
-                    context.fillStyle = '#e0ffff';
-                    context.fillRect(grid + i * 1.5 * grid, grid + j * 1.5 * grid, grid * 3 / 2 - 1, grid * 3 / 2 - 1);
+            // Мягкое радиальное свечение за врагом / центром
+            const cx = bost === 0 ? canvas.width * 0.5 : grid * 1.5;
+            const cy = bost === 0 ? canvas.height * 0.5 : grid * 1.5;
+            const glow = context.createRadialGradient(cx, cy, grid * 0.2, cx, cy, grid * 3.1);
+            if (bost === 0) {
+                glow.addColorStop(0, 'rgba(153, 102, 255, 0.14)');
+                glow.addColorStop(0.6, 'rgba(0, 255, 255, 0.04)');
+                glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+            } else {
+                glow.addColorStop(0, 'rgba(153, 102, 255, 0.12)');
+                glow.addColorStop(0.55, 'rgba(220, 20, 60, 0.04)');
+                glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+            }
+            context.fillStyle = glow;
+            context.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Парящие масти
+            context.textAlign = 'center';
+            context.textBaseline = 'middle';
+            for (const s of fx.ambientSuits) {
+                context.globalAlpha = s.alpha * (0.7 + 0.3 * Math.sin(fx.time * 1.8 + s.phase));
+                context.fillStyle = s.col;
+                context.font = s.size + 'px monospace';
+                context.fillText(s.sym, s.x, s.y);
+            }
+            context.restore();
+        }
+
+        // -----------------------------------------------------------
+        // КРАСИВАЯ ОТРИСОВКА ИГРОВОГО ПОЛЯ
+        // -----------------------------------------------------------
+        function renderFrame() {
+            context.save();
+
+            // Лёгкая тряска экрана при ударах
+            if (fx.shakeTime > 0) {
+                const factor = fx.shakeTime / 0.25;
+                const ox = (Math.random() - 0.5) * fx.shakeMag * 2 * Math.min(1, factor);
+                const oy = (Math.random() - 0.5) * fx.shakeMag * 2 * Math.min(1, factor);
+                context.translate(ox, oy);
+            }
+
+            drawAmbientBackground();
+
+            const viewN = fx.viewN;
+            const viewP = fx.viewP;
+
+            // 1. ВРАГ (блок col с живыми глазами, дыханием, короной, HP-баром)
+            drawEnemy();
+
+            // 2. ИНФО-ПАНЕЛЬ СПРАВА СВЕРХУ (x: 3..5, y: 0..3)
+            drawInfoPanel();
+
+            // 3. ТРИ КАРТЫ СНИЗУ СЛЕВА (x: 0..3, y: 3..5)
+            drawCards(viewN, viewP);
+
+            // 4. КНОПКА HP И ДОКУП КАРТ (x: 3, y: 3..5)
+            drawHpAndBuyTiles();
+
+            // 5. КОЛОДА (x: 4, y: 3..5)
+            drawDeckTile(viewP);
+
+            // 6. ЧАСТИЦЫ И ВСПЛЫВАЮЩИЕ ЧИСЛА
+            drawFxLayer();
+
+            // 7. БАННЕР НОВОГО ЭТАЖА
+            if (fx.floorBanner.timer > 0) {
+                const prog = 1 - (fx.floorBanner.timer / fx.floorBanner.maxTimer);
+                const alpha = prog < 0.2 ? prog / 0.2 : (prog > 0.72 ? (1 - prog) / 0.28 : 1);
+                context.save();
+                context.globalAlpha = Math.max(0, Math.min(1, alpha));
+                const bw = grid * 2.9;
+                const bh = grid * 0.78;
+                const bx = (canvas.width - bw) / 2;
+                const by = grid * 1.15 - prog * grid * 0.14;
+                roundRectPath(context, bx, by, bw, bh, 12);
+                context.fillStyle = 'rgba(18, 18, 30, 0.92)';
+                context.fill();
+                context.lineWidth = 2;
+                context.strokeStyle = fx.floorBanner.color;
+                context.shadowColor = fx.floorBanner.color;
+                context.shadowBlur = 18;
+                context.stroke();
+                context.shadowBlur = 0;
+
+                context.textAlign = 'center';
+                context.textBaseline = 'middle';
+                context.fillStyle = fx.floorBanner.color;
+                context.font = 'bold ' + (grid * 0.26) + 'px monospace';
+                context.fillText(fx.floorBanner.text, canvas.width / 2, by + bh * 0.38);
+                context.fillStyle = '#e0ffff';
+                context.font = (grid * 0.13) + 'px monospace';
+                context.fillText(fx.floorBanner.sub, canvas.width / 2, by + bh * 0.74);
+                context.restore();
+            }
+
+            // Красная вспышка экрана при сильном получении урона
+            if (fx.playerHitFlash > 0) {
+                context.save();
+                context.strokeStyle = `rgba(220, 20, 60, ${fx.playerHitFlash * 0.9})`;
+                context.lineWidth = 10;
+                context.strokeRect(5, 5, canvas.width - 10, canvas.height - 10);
+                context.restore();
+            }
+
+            context.restore();
+        }
+
+        function drawEnemy() {
+            const bob = Math.sin(fx.time * 2.7) * (grid * 0.045);
+            const scaleIn = 0.75 + 0.25 * Math.min(1, fx.enemySpawnAnim);
+            const recoilX = (Math.random() - 0.5) * fx.enemyRecoil * grid * 0.16;
+            const recoilY = -fx.enemyRecoil * grid * 0.08;
+
+            const baseW = grid * 2 * scaleIn;
+            const baseH = grid * 2 * scaleIn;
+            const ex = grid * 1.5 - baseW / 2 + recoilX;
+            const ey = grid * 1.5 - baseH / 2 + bob + recoilY;
+            const ecx = ex + baseW / 2;
+            const ecy = ey + baseH / 2;
+
+            context.save();
+
+            // Мягкая тень под врагом
+            context.fillStyle = 'rgba(153, 102, 255, 0.14)';
+            context.beginPath();
+            context.ellipse(grid * 1.5, grid * 2.66, baseW * 0.42, grid * 0.09, 0, 0, Math.PI * 2);
+            context.fill();
+
+            // Корона на высоких этажах (этаж >= 5)
+            if (dam >= 5) {
+                context.save();
+                const cw = baseW * 0.34;
+                const ch = grid * 0.18;
+                const cy = ey - ch - grid * 0.04;
+                context.fillStyle = dam >= 10 ? '#00FFFF' : '#CC5500';
+                context.strokeStyle = '#e0ffff';
+                context.lineWidth = 1.5;
+                context.beginPath();
+                context.moveTo(ecx - cw / 2, cy + ch);
+                context.lineTo(ecx - cw / 2, cy + ch * 0.2);
+                context.lineTo(ecx - cw * 0.2, cy + ch * 0.6);
+                context.lineTo(ecx, cy);
+                context.lineTo(ecx + cw * 0.2, cy + ch * 0.6);
+                context.lineTo(ecx + cw / 2, cy + ch * 0.2);
+                context.lineTo(ecx + cw / 2, cy + ch);
+                context.closePath();
+                context.fill();
+                context.stroke();
+                context.restore();
+            }
+
+            // Тело врага (оставляем случайный цвет col!)
+            context.shadowColor = hpb < 26 ? '#dc143c' : col;
+            context.shadowBlur = 18 + Math.sin(fx.time * 3.5) * 4;
+            roundRectPath(context, ex, ey, baseW, baseH, grid * 0.18);
+            context.fillStyle = col;
+            context.fill();
+
+            // Объёмный блик сверху
+            context.shadowBlur = 0;
+            const sheen = context.createLinearGradient(ex, ey, ex, ey + baseH);
+            sheen.addColorStop(0, 'rgba(255,255,255,0.28)');
+            sheen.addColorStop(0.45, 'rgba(255,255,255,0.02)');
+            sheen.addColorStop(1, 'rgba(0,0,0,0.32)');
+            roundRectPath(context, ex, ey, baseW, baseH, grid * 0.18);
+            context.fillStyle = sheen;
+            context.fill();
+
+            // Белая вспышка при ударе
+            if (fx.enemyHitFlash > 0) {
+                roundRectPath(context, ex, ey, baseW, baseH, grid * 0.18);
+                context.fillStyle = `rgba(224, 255, 255, ${fx.enemyHitFlash * 0.72})`;
+                context.fill();
+            }
+
+            // Обводка врага
+            context.lineWidth = hpb < 26 ? 3 : 2;
+            context.strokeStyle = hpb < 26 ? '#dc143c' : 'rgba(224, 255, 255, 0.45)';
+            roundRectPath(context, ex, ey, baseW, baseH, grid * 0.18);
+            context.stroke();
+
+            // Следящие за курсором глаза в стиле оригинала '0   0'
+            const lookDx = fx.hoverCell.inside ? Math.max(-1, Math.min(1, (fx.hoverCell.px - ecx) / (grid * 2.5))) : 0;
+            const lookDy = fx.hoverCell.inside ? Math.max(-1, Math.min(1, (fx.hoverCell.py - ecy) / (grid * 2.5))) : 0;
+            const eyeY = ey + baseH * 0.34;
+            const eyeOff = baseW * 0.23;
+            const blink = (Math.sin(fx.time * 1.1) > 0.985) ? 0.18 : 1;
+
+            [-1, 1].forEach(side => {
+                const lx = ecx + side * eyeOff;
+                context.save();
+                context.translate(lx, eyeY);
+                context.scale(1, blink);
+                context.fillStyle = '#000';
+                context.beginPath();
+                context.ellipse(0, 0, baseW * 0.125, baseH * 0.145, 0, 0, Math.PI * 2);
+                context.fill();
+                context.strokeStyle = '#e0ffff';
+                context.lineWidth = 2;
+                context.stroke();
+
+                // Зрачок
+                context.fillStyle = (hpb < 26 || fx.enemyHitFlash > 0.2) ? '#dc143c' : '#e0ffff';
+                context.beginPath();
+                context.arc(lookDx * grid * 0.06, lookDy * grid * 0.06, baseW * 0.055, 0, Math.PI * 2);
+                context.fill();
+                context.restore();
+            });
+
+            // Рот (оригинальная полоска, но анимированная)
+            const mouthW = baseW * (hpb < 26 ? 0.44 : 0.62);
+            const mouthH = Math.max(4, grid * 0.07);
+            const my = ey + baseH * 0.72;
+            roundRectPath(context, ecx - mouthW / 2, my, mouthW, mouthH, mouthH / 2);
+            context.fillStyle = '#000';
+            context.fill();
+            context.strokeStyle = hpb < 26 ? '#dc143c' : 'rgba(224,255,255,0.35)';
+            context.lineWidth = 1.2;
+            context.stroke();
+
+            // Компактный HP-бар прямо под врагом
+            const barW = grid * 2;
+            const barH = Math.max(7, grid * 0.1);
+            const bx = grid * 0.5;
+            const by = grid * 2.74;
+            const maxHpRef = Math.max(fx.enemyMaxHp || 100, hpb, 1);
+            const hpRatio = Math.max(0, Math.min(1, fx.displayHpb / maxHpRef));
+
+            roundRectPath(context, bx, by, barW, barH, barH / 2);
+            context.fillStyle = '#12121e';
+            context.fill();
+            context.strokeStyle = 'rgba(224, 255, 255, 0.35)';
+            context.lineWidth = 1;
+            context.stroke();
+
+            if (hpRatio > 0) {
+                roundRectPath(context, bx + 1, by + 1, Math.max(barH - 2, (barW - 2) * hpRatio), barH - 2, barH / 2);
+                context.fillStyle = hpb < 26 ? '#dc143c' : '#9966FF';
+                context.fill();
+            }
+
+            context.restore();
+        }
+
+        function drawInfoPanel() {
+            const px = 3 * grid + 4;
+            const py = 4;
+            const pw = grid * 2 - 8;
+            const ph = grid * 3 - 8;
+
+            context.save();
+            // Карточка панели (оригинальный цвет #e0ffff!)
+            roundRectPath(context, px, py, pw, ph, 12);
+            context.fillStyle = '#e0ffff';
+            context.fill();
+            context.lineWidth = 2;
+            context.strokeStyle = '#9966FF';
+            context.stroke();
+
+            // Верхний блок: Рекорд + Этаж
+            const headH = grid * 0.56;
+            context.save();
+            roundRectPath(context, px, py, pw, headH, 10);
+            context.fillStyle = '#12121e';
+            context.fill();
+            context.restore();
+
+            context.textAlign = 'center';
+            context.textBaseline = 'middle';
+            if (t > 0) {
+                context.fillStyle = '#00FFFF';
+                context.font = 'bold ' + (grid * 0.125) + 'px monospace';
+                context.fillText('РЕКОРД: ' + t, px + pw / 2, py + headH * 0.32);
+                context.fillStyle = '#e0ffff';
+                context.font = 'bold ' + (grid * 0.16) + 'px monospace';
+                context.fillText('ЭТАЖ: ' + dam, px + pw / 2, py + headH * 0.72);
+            } else {
+                context.fillStyle = '#e0ffff';
+                context.font = 'bold ' + (grid * 0.17) + 'px monospace';
+                context.fillText('ЭТАЖ: ' + dam, px + pw / 2, py + headH * 0.52);
+            }
+
+            // ХП Врага + ход + урон врага
+            const statTop = py + headH + grid * 0.08;
+            context.fillStyle = hpb < 26 ? '#dc143c' : '#9966FF';
+            context.font = 'bold ' + (grid * 0.165) + 'px monospace';
+            context.fillText(hpb + ' ♥ Врага', px + pw / 2, statTop + grid * 0.14);
+
+            // Тонкий разделитель
+            context.fillStyle = 'rgba(153, 102, 255, 0.28)';
+            context.fillRect(px + 10, statTop + grid * 0.3, pw - 20, 1.5);
+
+            context.fillStyle = '#12121e';
+            context.font = 'bold ' + (grid * 0.145) + 'px monospace';
+            context.fillText('Ход: ' + tkl, px + pw / 2, statTop + grid * 0.46);
+
+            let enemyDmgText;
+            let isBoostedTurn = false;
+            if (bost !== 1) {
+                if (tkl % 10 == 0 && tkl > 0) {
+                    enemyDmgText = 'Урон: ' + k + '+' + Math.floor(tkl / 10);
+                    isBoostedTurn = true;
+                } else {
+                    enemyDmgText = 'Урон: ' + k;
                 }
+            } else {
+                if (Math.floor(tkl / 10) > 0) {
+                    enemyDmgText = 'Урон: ' + k + '+' + Math.floor(tkl / 10);
+                    isBoostedTurn = true;
+                } else {
+                    enemyDmgText = 'Урон: ' + k;
+                }
+            }
+            context.fillStyle = isBoostedTurn ? '#dc143c' : '#9966FF';
+            context.font = 'bold ' + (grid * 0.15) + 'px monospace';
+            context.fillText(enemyDmgText, px + pw / 2, statTop + grid * 0.67);
+
+            // Разделитель перед блоком персонажа
+            const charY = py + grid * 1.52;
+            context.fillStyle = 'rgba(153, 102, 255, 0.3)';
+            context.fillRect(px + 10, charY - 2, pw - 20, 1.5);
+
+            // Карточка активного персонажа
+            const lineStep = grid * 0.19;
+            context.textAlign = 'center';
+            context.textBaseline = 'middle';
+
+            const charMeta = {
+                1: { sym: '♥', name: 'Чума', lines: [
+                    { text: 'x1.5 Хил', col: '#9966FF' },
+                    { text: 'x0.9 Урон', col: '#dc143c' },
+                    { text: 'Босс +', col: '#000' }
+                ]},
+                2: { sym: '♦', name: 'Голод', lines: [
+                    { text: 'x1.5 Золото', col: '#CC5500' },
+                    { text: '+50 Золото', col: '#CC5500' },
+                    { text: 'x2 Докуп', col: '#dc143c' },
+                    { text: 'x' + bost1 + ' Хил', col: '#000' },
+                    { text: 'x' + bost2 + ' Урон', col: '#000' }
+                ]},
+                3: { sym: '♣', name: 'Смерть', lines: [
+                    { text: 'x0.75 ♥', col: '#dc143c' },
+                    { text: 'x' + bost2 + ' Урон', col: '#000' }
+                ]},
+                4: { sym: '♠', name: 'Война', lines: [
+                    { text: 'Классика', col: '#000' }
+                ]}
+            };
+
+            const meta = charMeta[bost];
+            if (meta) {
+                context.font = 'bold ' + (grid * 0.23) + 'px monospace';
+                context.fillStyle = meta.sym === '♥' ? '#dc143c' : (meta.sym === '♦' ? '#CC5500' : '#9966FF');
+                context.fillText(meta.sym, px + grid * 0.28, charY + grid * 0.22);
+
+                context.fillStyle = '#9966FF';
+                context.font = 'bold ' + (grid * 0.19) + 'px monospace';
+                context.fillText(meta.name, px + pw * 0.56, charY + grid * 0.22);
+
+                context.textAlign = 'left';
+                context.font = 'bold ' + (grid * 0.145) + 'px monospace';
+                meta.lines.forEach((ln, idx) => {
+                    context.fillStyle = ln.col;
+                    context.fillText(ln.text, px + grid * 0.22, charY + grid * 0.46 + idx * lineStep);
+                });
+            }
+
+            context.restore();
+        }
+
+        function drawCards(viewN, viewP) {
+            if (viewP < -1) return;
+
+            for (let i = 0; i < 3; i++) {
+                const cardVal = a[i + viewN];
+                if (!cardVal) continue;
+
+                const suitIdx = Math.floor((cardVal - 1) / 9);
+                const rankRaw = (cardVal - 1) % 9 + 6;
+                let rankLabel = String(rankRaw);
+                if (rankRaw === 11) rankLabel = 'J';
+                else if (rankRaw === 12) rankLabel = 'Q';
+                else if (rankRaw === 13) rankLabel = 'K';
+                else if (rankRaw === 14) rankLabel = 'T';
+
+                const hovered = fx.hoverCell.inside && fx.hoverCell.i === i + 1 && fx.hoverCell.j >= 4 && fx.hoverCell.j <= 5 && !gameOver;
+                const dealProgress = Math.max(0, Math.min(1, fx.cardDealAnim[i]));
+                const eased = 1 - Math.pow(1 - dealProgress, 3);
+                const hoverLift = hovered ? -grid * 0.08 : 0;
+                const pressDip = fx.cardPressAnim[i] * grid * 0.06;
+
+                const cx = i * grid + 4;
+                const cy = canvas.height - (2 * grid) + 4 + (1 - eased) * (grid * 0.35) + hoverLift + pressDip;
+                const cw = grid - 8;
+                const ch = grid * 2 - 8;
+
+                let accent = '#9966FF';
+                let suitSym = '♥';
+                if (suitIdx === 0) { accent = '#dc143c'; suitSym = '♥'; }
+                else if (suitIdx === 1) { accent = '#CC5500'; suitSym = '♦'; }
+                else if (suitIdx === 2) { accent = '#9966FF'; suitSym = '♣'; }
+                else { accent = '#000000'; suitSym = '♠'; }
+
+                context.save();
+                context.globalAlpha = Math.max(0, eased);
+
+                // Подсветка при наведении
+                if (hovered) {
+                    context.shadowColor = suitIdx === 3 ? '#00FFFF' : accent;
+                    context.shadowBlur = 18;
+                } else {
+                    context.shadowColor = 'rgba(0,0,0,0.45)';
+                    context.shadowBlur = 8;
+                }
+
+                // Основа карты (#e0ffff как в оригинале)
+                roundRectPath(context, cx, cy, cw, ch, 12);
+                context.fillStyle = '#e0ffff';
+                context.fill();
+                context.shadowBlur = 0;
+
+                // Рамка карты
+                context.lineWidth = hovered ? 3 : 2;
+                context.strokeStyle = hovered ? (suitIdx === 3 ? '#00FFFF' : accent) : '#9966FF';
+                context.stroke();
+
+                // Внутренняя тонкая рамка для стиля таро
+                roundRectPath(context, cx + 5, cy + 5, cw - 10, ch - 10, 8);
+                context.lineWidth = 1;
+                context.strokeStyle = 'rgba(153, 102, 255, 0.28)';
+                context.stroke();
+
+                // Масть + ранг сверху
+                context.textAlign = 'center';
+                context.textBaseline = 'middle';
+                context.fillStyle = suitIdx < 2 ? accent : '#9966FF';
+                context.font = 'bold ' + (grid * 0.25) + 'px monospace';
+                context.fillText(suitSym, cx + cw * 0.34, cy + grid * 0.27);
+                context.fillStyle = '#9966FF';
+                context.fillText(rankLabel, cx + cw * 0.68, cy + grid * 0.27);
+
+                // Крупный декоративный символ масти по центру
+                context.save();
+                context.globalAlpha = eased * 0.14;
+                context.fillStyle = accent;
+                context.font = 'bold ' + (grid * 0.68) + 'px monospace';
+                context.fillText(suitSym, cx + cw / 2, cy + ch * 0.48);
+                context.restore();
+
+                // Значение эффекта карты
+                context.textAlign = 'center';
+                context.textBaseline = 'middle';
+                if (suitIdx === 0) {
+                    const val = Math.ceil(rankRaw * bost1);
+                    context.fillStyle = '#dc143c';
+                    context.font = 'bold ' + (grid * 0.13) + 'px monospace';
+                    context.fillText('ХИЛ', cx + cw / 2, cy + grid * 0.92);
+                    context.font = 'bold ' + (grid * 0.24) + 'px monospace';
+                    context.fillText('+' + val, cx + cw / 2, cy + grid * 1.32);
+                } else if (suitIdx === 1) {
+                    const val = Math.ceil(rankRaw * bost3);
+                    context.fillStyle = '#CC5500';
+                    context.font = 'bold ' + (grid * 0.125) + 'px monospace';
+                    context.fillText('ЗОЛОТО', cx + cw / 2, cy + grid * 0.92);
+                    context.font = 'bold ' + (grid * 0.24) + 'px monospace';
+                    context.fillText('+' + val, cx + cw / 2, cy + grid * 1.32);
+                } else if (suitIdx === 2) {
+                    const dmgE = Math.ceil(rankRaw * (2 * bost2));
+                    const dmgS = Math.ceil(rankRaw / 2);
+                    context.fillStyle = '#000';
+                    context.font = 'bold ' + (grid * 0.115) + 'px monospace';
+                    context.fillText('x2 УРОН', cx + cw / 2, cy + grid * 0.88);
+                    context.fillStyle = '#9966FF';
+                    context.font = 'bold ' + (grid * 0.21) + 'px monospace';
+                    context.fillText(dmgE, cx + cw / 2, cy + grid * 1.15);
+                    context.fillStyle = '#dc143c';
+                    context.font = 'bold ' + (grid * 0.11) + 'px monospace';
+                    context.fillText('СЕБЕ: -' + dmgS, cx + cw / 2, cy + grid * 1.52);
+                } else {
+                    const dmg = Math.ceil(rankRaw * bost2);
+                    context.fillStyle = '#000';
+                    context.font = 'bold ' + (grid * 0.13) + 'px monospace';
+                    context.fillText('УРОН', cx + cw / 2, cy + grid * 0.92);
+                    context.font = 'bold ' + (grid * 0.24) + 'px monospace';
+                    context.fillText(dmg, cx + cw / 2, cy + grid * 1.32);
+                }
+
+                // Маленький нижний угол
+                context.fillStyle = 'rgba(153, 102, 255, 0.5)';
+                context.font = (grid * 0.11) + 'px monospace';
+                context.fillText(rankLabel + suitSym, cx + cw / 2, cy + ch - grid * 0.12);
+
+                context.restore();
+            }
+        }
+
+        function drawHpAndBuyTiles() {
+            const x3 = 3 * grid + 4;
+            const tw = grid - 8;
+            const th = grid - 6;
+
+            // --- HP TILE (row 3) ---
+            const hpy = canvas.height - 2 * grid + 4;
+            const maxHp = 100 * bost5;
+            const ratio = Math.max(0, Math.min(1, fx.displayHp / Math.max(1, maxHp)));
+
+            context.save();
+            roundRectPath(context, x3, hpy, tw, th, 11);
+            context.fillStyle = '#12121e';
+            context.fill();
+            context.clip();
+
+            // Плавный уровень крови/HP
+            const fillH = th * ratio;
+            const hpGrad = context.createLinearGradient(0, hpy + th - fillH, 0, hpy + th);
+            hpGrad.addColorStop(0, '#ff335c');
+            hpGrad.addColorStop(1, '#990b28');
+            context.fillStyle = hpGrad;
+            context.fillRect(x3, hpy + th - fillH, tw, fillH);
+
+            // Лёгкая волна на уровне HP
+            if (ratio > 0.03 && ratio < 0.99) {
+                context.fillStyle = 'rgba(255, 255, 255, 0.2)';
+                context.fillRect(x3, hpy + th - fillH, tw, 2);
+            }
+            context.restore();
+
+            context.save();
+            roundRectPath(context, x3, hpy, tw, th, 11);
+            const lowHp = hp <= 30;
+            context.lineWidth = lowHp ? 2.5 : 1.5;
+            context.strokeStyle = lowHp ? '#dc143c' : 'rgba(224, 255, 255, 0.45)';
+            if (lowHp) {
+                context.shadowColor = '#dc143c';
+                context.shadowBlur = 10 + Math.sin(fx.time * 7) * 6;
+            }
+            context.stroke();
+            context.shadowBlur = 0;
+
+            context.textAlign = 'center';
+            context.textBaseline = 'middle';
+            context.fillStyle = '#e0ffff';
+            context.font = 'bold ' + (grid * 0.2) + 'px monospace';
+            context.fillText(Math.ceil(hp) + ' ♥', x3 + tw / 2, hpy + th / 2);
+            context.restore();
+
+            // --- BUY DECK TILE (row 4) ---
+            const buyY = canvas.height - grid + 2;
+            const cost = Math.floor(30 / bost4);
+            const canBuy = g >= cost;
+            const hoveredBuy = fx.hoverCell.inside && fx.hoverCell.i === 4 && fx.hoverCell.j === 5 && !gameOver;
+
+            context.save();
+            roundRectPath(context, x3, buyY, tw, th, 11);
+            context.fillStyle = canBuy ? (hoveredBuy ? '#b8ffff' : '#99FFFF') : '#1c2b33';
+            if (canBuy) {
+                context.shadowColor = '#00FFFF';
+                context.shadowBlur = hoveredBuy ? 18 : 8;
+            }
+            context.fill();
+            context.shadowBlur = 0;
+            context.lineWidth = canBuy ? 2 : 1.5;
+            context.strokeStyle = canBuy ? '#9966FF' : 'rgba(153, 255, 255, 0.35)';
+            context.stroke();
+
+            if (fx.buyFlash > 0) {
+                roundRectPath(context, x3, buyY, tw, th, 11);
+                context.fillStyle = `rgba(255,255,255,${fx.buyFlash * 0.6})`;
+                context.fill();
             }
 
             context.textAlign = 'center';
             context.textBaseline = 'middle';
-            context.font = grid / 4 + 'px monospace';
-            context.fillStyle = '#9966FF';
-            context.fillText('♥', grid + grid / 4, grid + grid / 4);
-            context.fillText('♦', 5 / 2 * grid + grid / 4, grid + grid / 4);
-            context.fillText('♣', grid + grid / 4, 5 / 2 * grid + grid / 4);
-            context.fillText('♠', 5 / 2 * grid + grid / 4, 5 / 2 * grid + grid / 4);
+            context.fillStyle = canBuy ? '#9966FF' : '#99FFFF';
+            context.font = 'bold ' + (grid * 0.115) + 'px monospace';
+            context.fillText('ДОКУП КАРТ', x3 + tw / 2, buyY + th * 0.24);
+            context.font = 'bold ' + (grid * 0.125) + 'px monospace';
+            context.fillText('Цена: ' + cost, x3 + tw / 2, buyY + th * 0.48);
 
-            context.font = grid / 5 + 'px monospace';
-            context.fillText('Чума', grid + grid * 8 / 10, grid + grid / 4);
-            context.fillText('Голод', 5 / 2 * grid + grid * 8 / 10, grid + grid / 4);
-            context.fillText('Смерть', grid + grid * 8 / 10, 5 / 2 * grid + grid / 4);
-            context.fillText('Война', 5 / 2 * grid + grid * 8 / 10, 5 / 2 * grid + grid / 4);
+            context.fillStyle = canBuy ? '#CC5500' : '#ff9944';
+            context.font = 'bold ' + (grid * 0.12) + 'px monospace';
+            context.fillText('Золото: ' + g, x3 + tw / 2, buyY + th * 0.72);
 
-            context.font = grid / 6 + 'px monospace';
-            context.textAlign = 'left';
-            context.fillText('x1.5 Хил', grid + grid / 4, grid + grid / 2 + grid / 6);
-            context.fillText('x1.5 Золото', 5 / 2 * grid + grid / 4, grid + grid / 2 + grid / 6);
-            context.fillText('+50 Золото', 5 / 2 * grid + grid / 4, grid + grid / 2 + grid / 6 * 2);
+            // Прогресс-бар золота до покупки
+            const prog = Math.max(0, Math.min(1, g / Math.max(1, cost)));
+            const pbW = tw - 14;
+            roundRectPath(context, x3 + 7, buyY + th - 10, pbW, 4, 2);
+            context.fillStyle = 'rgba(0,0,0,0.22)';
+            context.fill();
+            if (prog > 0) {
+                roundRectPath(context, x3 + 7, buyY + th - 10, pbW * prog, 4, 2);
+                context.fillStyle = canBuy ? '#9966FF' : '#CC5500';
+                context.fill();
+            }
+            context.restore();
+        }
 
-            context.fillStyle = '#dc143c';
-            context.fillText('x2 Докуп', 5 / 2 * grid + grid / 4, grid + grid / 2 + grid / 6 * 3);
-            context.fillText('x0.9 Урон', grid + grid / 4, grid + grid / 2 + grid / 6 * 2);
-            context.fillText('x0.75 ♥', grid + grid / 4, 5 / 2 * grid + grid / 2 + grid / 6);
+        function drawDeckTile(viewP) {
+            const dx = 4 * grid + 4;
+            const dy = canvas.height - (2 * grid) + 4;
+            const dw = grid - 8;
+            const dh = grid * 2 - 8;
 
-            context.fillStyle = '#000';
-            context.fillText('Босс +', grid + grid / 4, grid + grid / 2 + grid / 6 * 3);
-            context.fillText('♥↓↑Урон', grid + grid / 4, 5 / 2 * grid + grid / 2 + grid / 6 * 2);
-            context.fillText('x(?) Хил', 5 / 2 * grid + grid / 4, grid + grid / 2 + grid / 6 * 4);
-            context.fillText('x(?) Урон', 5 / 2 * grid + grid / 4, grid + grid / 2 + grid / 6 * 5);
-            context.fillText('Классика', 5 / 2 * grid + grid / 4, 5 / 2 * grid + grid / 2 + grid / 6);
+            context.save();
+            if (viewP > 0) {
+                // Иллюзия стопки карт
+                const layers = Math.min(4, Math.ceil(viewP / 9));
+                for (let l = layers; l >= 1; l--) {
+                    roundRectPath(context, dx - l * 1.5, dy + l * 2, dw, dh, 12);
+                    context.fillStyle = l % 2 === 0 ? '#007a8a' : '#00b7c2';
+                    context.fill();
+                }
 
-            if (t < 5) {
-                context.fillStyle = '#dc143c';
-                context.fillRect(0, grid * 5 / 2, grid * 5 / 2, grid * 5 / 2);
-                context.fillStyle = '#000';
-                context.fillRect(grid, grid + 1.5 * grid, grid * 3 / 2 - 1, grid * 3 / 2 - 1);
+                const scalePulse = 1 + fx.deckPulse * 0.06;
+                context.translate(dx + dw / 2, dy + dh / 2);
+                context.scale(scalePulse, scalePulse);
+                context.translate(-(dx + dw / 2), -(dy + dh / 2));
+
+                roundRectPath(context, dx, dy, dw, dh, 12);
+                context.fillStyle = '#00FFFF';
+                context.shadowColor = '#00FFFF';
+                context.shadowBlur = 12;
+                context.fill();
+                context.shadowBlur = 0;
+
+                context.lineWidth = 2;
+                context.strokeStyle = '#9966FF';
+                context.stroke();
+
+                // Узор рубашки
+                roundRectPath(context, dx + 7, dy + 7, dw - 14, dh - 14, 8);
+                context.strokeStyle = 'rgba(153, 102, 255, 0.45)';
+                context.lineWidth = 1.5;
+                context.setLineDash([4, 4]);
+                context.stroke();
+                context.setLineDash([]);
+
                 context.textAlign = 'center';
                 context.textBaseline = 'middle';
-                context.font = grid / 4 + 'px monospace';
-                context.fillStyle = '#e0ffff';
-                context.fillText('5 Этаж', grid * 7 / 4, grid * 13 / 4);
-            }
-            if (t < 10) {
-                context.fillStyle = '#dc143c';
-                context.fillRect(0, 0, grid * 5 / 2, grid * 5 / 2);
-                context.fillStyle = '#000';
-                context.fillRect(grid, grid, grid * 3 / 2 - 1, grid * 3 / 2 - 1);
+                context.fillStyle = '#9966FF';
+                context.font = 'bold ' + (grid * 0.44) + 'px monospace';
+                context.fillText(String(viewP), dx + dw / 2, dy + dh * 0.48);
+
+                context.font = 'bold ' + (grid * 0.115) + 'px monospace';
+                context.fillText('КАРТ', dx + dw / 2, dy + dh * 0.72);
+            } else {
+                roundRectPath(context, dx, dy, dw, dh, 12);
+                context.strokeStyle = 'rgba(220, 20, 60, 0.45)';
+                context.setLineDash([5, 5]);
+                context.lineWidth = 2;
+                context.stroke();
+                context.setLineDash([]);
+
                 context.textAlign = 'center';
                 context.textBaseline = 'middle';
-                context.font = grid / 4 + 'px monospace';
-                context.fillStyle = '#e0ffff';
-                context.fillText('10 Этаж', grid * 7 / 4, grid * 7 / 4);
-            }
-            if (t < 15) {
                 context.fillStyle = '#dc143c';
-                context.fillRect(grid * 5 / 2, 0, grid * 5 / 2, grid * 5 / 2);
-                context.fillStyle = '#000';
-                context.fillRect(grid + 1.5 * grid, grid, grid * 3 / 2 - 1, grid * 3 / 2 - 1);
+                context.font = 'bold ' + (grid * 0.13) + 'px monospace';
+                context.fillText('ПУСТО', dx + dw / 2, dy + dh / 2);
+            }
+            context.restore();
+        }
+
+        function drawFxLayer() {
+            // Частицы
+            for (const pt of fx.particles) {
+                const a = Math.max(0, pt.life / pt.maxLife);
+                context.save();
+                context.globalAlpha = a;
+                context.fillStyle = pt.color;
+                context.beginPath();
+                context.arc(pt.x, pt.y, pt.r * a, 0, Math.PI * 2);
+                context.fill();
+                context.restore();
+            }
+
+            // Всплывающие цифры
+            for (const f of fx.floaters) {
+                const a = Math.max(0, f.life / f.maxLife);
+                context.save();
+                context.globalAlpha = Math.min(1, a * 1.4);
                 context.textAlign = 'center';
                 context.textBaseline = 'middle';
-                context.font = grid / 4 + 'px monospace';
-                context.fillStyle = '#e0ffff';
-                context.fillText('15 Этаж', grid * 13 / 4, grid * 7 / 4);
+                context.font = 'bold ' + Math.round(grid * 0.24 * f.scale) + 'px monospace';
+                context.strokeStyle = '#000';
+                context.lineWidth = 4;
+                context.strokeText(f.text, f.x, f.y);
+                context.fillStyle = f.color;
+                context.fillText(f.text, f.x, f.y);
+                context.restore();
             }
+        }
+
+        // -----------------------------------------------------------
+        // КРАСИВЫЙ ЭКРАН ВЫБОРА ПЕРСОНАЖЕЙ (те же 4 квадранта!)
+        // -----------------------------------------------------------
+        function renderStartScreenFrame() {
+            drawAmbientBackground();
+
+            // Тонкие неоновые перекрестья в центре (красный акцент оригинала)
+            context.save();
+            context.fillStyle = 'rgba(220, 20, 60, 0.55)';
+            context.shadowColor = '#dc143c';
+            context.shadowBlur = 8;
+            context.fillRect(0, canvas.height / 2 - 1, canvas.width, 1.5);
+            context.fillRect(canvas.width / 2 - 1, 0, 1.5, canvas.height);
+            context.restore();
+
+            const cards = [
+                {
+                    id: 1, col: 0, row: 0, sym: '♥', name: 'Чума', req: 10, accent: '#dc143c',
+                    lines: [
+                        { text: 'x1.5 Хил', c: '#9966FF' },
+                        { text: 'x0.9 Урон', c: '#dc143c' },
+                        { text: 'Босс +', c: '#000' }
+                    ]
+                },
+                {
+                    id: 2, col: 1, row: 0, sym: '♦', name: 'Голод', req: 15, accent: '#CC5500',
+                    lines: [
+                        { text: 'x1.5 Золото', c: '#9966FF' },
+                        { text: '+50 Золото', c: '#9966FF' },
+                        { text: 'x2 Докуп', c: '#dc143c' },
+                        { text: 'x(?) Хил', c: '#000' },
+                        { text: 'x(?) Урон', c: '#000' }
+                    ]
+                },
+                {
+                    id: 3, col: 0, row: 1, sym: '♣', name: 'Смерть', req: 5, accent: '#9966FF',
+                    lines: [
+                        { text: 'x0.75 ♥', c: '#dc143c' },
+                        { text: '♥↓↑Урон', c: '#000' }
+                    ]
+                },
+                {
+                    id: 4, col: 1, row: 1, sym: '♠', name: 'Война', req: 0, accent: '#00FFFF',
+                    lines: [
+                        { text: 'Классика', c: '#000' }
+                    ]
+                }
+            ];
+
+            cards.forEach(cd => {
+                const locked = t < cd.req;
+                const qx = cd.col === 0 ? 0 : canvas.width / 2;
+                const qy = cd.row === 0 ? 0 : canvas.height / 2;
+                const hovered = !locked && fx.hoverCell.inside &&
+                    fx.hoverCell.px >= qx && fx.hoverCell.px < qx + canvas.width / 2 &&
+                    fx.hoverCell.py >= qy && fx.hoverCell.py < qy + canvas.height / 2;
+
+                const cx = grid + cd.col * 1.5 * grid + 4;
+                const cy = grid + cd.row * 1.5 * grid + 4 + (hovered ? -5 : 0);
+                const cw = grid * 1.5 - 8;
+                const ch = grid * 1.5 - 8;
+
+                context.save();
+                if (!locked) {
+                    if (hovered) {
+                        context.shadowColor = cd.accent;
+                        context.shadowBlur = 22;
+                    }
+                    roundRectPath(context, cx, cy, cw, ch, 14);
+                    context.fillStyle = '#e0ffff';
+                    context.fill();
+                    context.shadowBlur = 0;
+                    context.lineWidth = hovered ? 3 : 2;
+                    context.strokeStyle = hovered ? cd.accent : '#9966FF';
+                    context.stroke();
+
+                    // Заголовок
+                    context.textAlign = 'center';
+                    context.textBaseline = 'middle';
+                    context.font = 'bold ' + (grid * 0.25) + 'px monospace';
+                    context.fillStyle = cd.sym === '♥' ? '#dc143c' : (cd.sym === '♦' ? '#CC5500' : '#9966FF');
+                    context.fillText(cd.sym, cx + grid * 0.25, cy + grid * 0.26);
+                    context.fillStyle = '#9966FF';
+                    context.font = 'bold ' + (grid * 0.19) + 'px monospace';
+                    context.fillText(cd.name, cx + cw * 0.58, cy + grid * 0.26);
+
+                    context.textAlign = 'left';
+                    context.font = 'bold ' + (grid * 0.145) + 'px monospace';
+                    cd.lines.forEach((ln, idx) => {
+                        context.fillStyle = ln.c;
+                        context.fillText(ln.text, cx + grid * 0.2, cy + grid * 0.56 + idx * (grid * 0.18));
+                    });
+                } else {
+                    // Закрытый персонаж (сохраняем красное поле оригинала, но аккуратнее)
+                    const padQ = 10;
+                    roundRectPath(context, qx + padQ, qy + padQ, canvas.width / 2 - padQ * 2, canvas.height / 2 - padQ * 2, 14);
+                    context.fillStyle = 'rgba(220, 20, 60, 0.22)';
+                    context.fill();
+                    context.strokeStyle = 'rgba(220, 20, 60, 0.65)';
+                    context.lineWidth = 1.5;
+                    context.stroke();
+
+                    roundRectPath(context, cx, cy, cw, ch, 14);
+                    context.fillStyle = '#090910';
+                    context.fill();
+                    context.strokeStyle = '#dc143c';
+                    context.lineWidth = 2;
+                    context.stroke();
+
+                    context.textAlign = 'center';
+                    context.textBaseline = 'middle';
+                    context.fillStyle = '#dc143c';
+                    context.font = 'bold ' + (grid * 0.24) + 'px monospace';
+                    context.fillText(cd.sym, cx + cw / 2, cy + ch * 0.28);
+
+                    context.fillStyle = '#e0ffff';
+                    context.font = 'bold ' + (grid * 0.2) + 'px monospace';
+                    context.fillText(cd.req + ' Этаж', cx + cw / 2, cy + ch * 0.54);
+
+                    // Мини-прогрессбар разблокировки
+                    const prog = Math.max(0, Math.min(1, t / cd.req));
+                    const bw = cw * 0.68;
+                    roundRectPath(context, cx + (cw - bw) / 2, cy + ch * 0.72, bw, 6, 3);
+                    context.fillStyle = 'rgba(224,255,255,0.14)';
+                    context.fill();
+                    if (prog > 0) {
+                        roundRectPath(context, cx + (cw - bw) / 2, cy + ch * 0.72, bw * prog, 6, 3);
+                        context.fillStyle = '#dc143c';
+                        context.fill();
+                    }
+                }
+                context.restore();
+            });
+
+            // Верхний бейдж с заголовком и рекордом
+            context.save();
+            const badgeW = grid * 2.55;
+            const badgeH = grid * 0.44;
+            roundRectPath(context, (canvas.width - badgeW) / 2, grid * 0.14, badgeW, badgeH, 999);
+            context.fillStyle = 'rgba(18, 18, 30, 0.9)';
+            context.fill();
+            context.strokeStyle = '#9966FF';
+            context.lineWidth = 1.5;
+            context.stroke();
+
+            context.textAlign = 'center';
+            context.textBaseline = 'middle';
+            context.fillStyle = '#e0ffff';
+            context.font = 'bold ' + (grid * 0.15) + 'px monospace';
+            context.fillText('♥♦♣♠  ВЫБЕРИ ГЕРОЯ', canvas.width / 2, grid * 0.36);
+
+            if (t > 0) {
+                const rw = grid * 1.9;
+                const rh = grid * 0.34;
+                roundRectPath(context, (canvas.width - rw) / 2, canvas.height - grid * 0.5, rw, rh, 999);
+                context.fillStyle = 'rgba(18, 18, 30, 0.9)';
+                context.fill();
+                context.strokeStyle = '#00FFFF';
+                context.lineWidth = 1.5;
+                context.stroke();
+
+                context.fillStyle = '#00FFFF';
+                context.font = 'bold ' + (grid * 0.14) + 'px monospace';
+                context.fillText('РЕКОРД: ' + t, canvas.width / 2, canvas.height - grid * 0.33);
+            }
+            context.restore();
+        }
+
+        // -----------------------------------------------------------
+        // ЦИКЛ АНИМАЦИИ (только графика, игровую логику не трогает!)
+        // -----------------------------------------------------------
+        function animLoop(ts) {
+            if (!fx.lastTs) fx.lastTs = ts;
+            const dt = Math.min(0.05, (ts - fx.lastTs) / 1000);
+            fx.lastTs = ts;
+            fx.time += dt;
+
+            // Плавные интерполяции полос HP
+            fx.displayHp += (hp - fx.displayHp) * Math.min(1, dt * 10);
+            fx.displayHpb += (hpb - fx.displayHpb) * Math.min(1, dt * 10);
+
+            // Анимации появления и ударов
+            fx.enemySpawnAnim = Math.min(1, fx.enemySpawnAnim + dt * 4.5);
+            fx.enemyHitFlash = Math.max(0, fx.enemyHitFlash - dt * 4.2);
+            fx.enemyRecoil = Math.max(0, fx.enemyRecoil - dt * 5.0);
+            fx.playerHitFlash = Math.max(0, fx.playerHitFlash - dt * 3.0);
+            fx.buyFlash = Math.max(0, fx.buyFlash - dt * 3.5);
+            fx.deckPulse = Math.max(0, fx.deckPulse - dt * 4.0);
+            fx.shakeTime = Math.max(0, fx.shakeTime - dt);
+
+            for (let i = 0; i < 3; i++) {
+                if (fx.cardDealAnim[i] < 1) fx.cardDealAnim[i] = Math.min(1, fx.cardDealAnim[i] + dt * 3.8);
+                if (fx.cardPressAnim[i] > 0) fx.cardPressAnim[i] = Math.max(0, fx.cardPressAnim[i] - dt * 5.5);
+            }
+
+            if (fx.floorBanner.timer > 0) {
+                fx.floorBanner.timer = Math.max(0, fx.floorBanner.timer - dt);
+            }
+
+            // Фоновые масти
+            for (const s of fx.ambientSuits) {
+                s.x += s.vx * dt;
+                s.y += s.vy * dt;
+                if (s.y < -grid * 0.4) {
+                    s.y = canvas.height + grid * 0.4;
+                    s.x = Math.random() * canvas.width;
+                }
+                if (s.x < -grid * 0.4) s.x = canvas.width + grid * 0.4;
+                if (s.x > canvas.width + grid * 0.4) s.x = -grid * 0.4;
+            }
+
+            // Частицы
+            for (let i = fx.particles.length - 1; i >= 0; i--) {
+                const pt = fx.particles[i];
+                pt.x += pt.vx * dt;
+                pt.y += pt.vy * dt;
+                pt.vx *= 0.92;
+                pt.vy *= 0.92;
+                pt.life -= dt;
+                if (pt.life <= 0) fx.particles.splice(i, 1);
+            }
+
+            // Всплывающие цифры
+            for (let i = fx.floaters.length - 1; i >= 0; i--) {
+                const f = fx.floaters[i];
+                f.y += f.vy * dt;
+                f.vy *= 0.94;
+                f.life -= dt;
+                if (f.life <= 0) fx.floaters.splice(i, 1);
+            }
+
+            if (bost === 0) {
+                renderStartScreenFrame();
+            } else {
+                renderFrame();
+            }
+
+            requestAnimationFrame(animLoop);
         }
 
         let scoreInitialized = false;
@@ -775,6 +1649,7 @@ context.fillText('---', canvas.width - grid, grid);
 
         drawStartScreen();
         initializeScore();
+        requestAnimationFrame(animLoop);
 
         document.onclick = (el) => {
             let i = Math.floor(el.offsetX / grid) + 1;
@@ -782,6 +1657,15 @@ context.fillText('---', canvas.width - grid, grid);
 
             if (!gameOver && bost !== 0) {
                 if (i < 4 && j > h - 2 && j < h + 1 && n < 37) {
+                    // Снимаем значения ДО хода для визуальных эффектов
+                    const prevHp = hp;
+                    const prevHpb = hpb;
+                    const prevG = g;
+                    const prevDam = dam;
+                    const cardX = (i - 1) * grid + grid / 2;
+                    const cardY = canvas.height - grid;
+                    fx.cardPressAnim[i - 1] = 1;
+
                     tkl++;
                     if (Math.floor((a[(i - 1) + (n - 3)] - 1) / 9) == 1) {
                         if (p > -1 && g < 100 + 100 - 100 * bost4 - 1) {
@@ -817,10 +1701,45 @@ context.fillText('---', canvas.width - grid, grid);
                         }
                     }
 
+                    // Визуальная реакция на действие карты
+                    const suitUsed = Math.floor((a[(i - 1) + (n - 3)] - 1) / 9);
+                    if (suitUsed === 0) {
+                        const dHp = hp - prevHp;
+                        spawnBurst(cardX, cardY, '#dc143c', 12, 1.1, 3);
+                        spawnFloater(3.5 * grid, 3.25 * grid, (dHp >= 0 ? '+' : '') + Math.ceil(dHp) + ' ♥', '#dc143c', 1.05);
+                    } else if (suitUsed === 1) {
+                        const dG = g - prevG;
+                        spawnBurst(cardX, cardY, '#CC5500', 14, 1.25, 3);
+                        spawnFloater(3.5 * grid, 4.15 * grid, '+' + dG + ' ♦', '#ffb703', 1.05);
+                    } else if (suitUsed === 2 || suitUsed === 3) {
+                        const dBoss = prevHpb - hpb;
+                        if (dBoss > 0) {
+                            fx.enemyHitFlash = 1;
+                            fx.enemyRecoil = suitUsed === 2 ? 1.2 : 0.85;
+                            addShake(suitUsed === 2 ? 7 : 4, 0.18);
+                            spawnBurst(grid * 1.5, grid * 1.5, suitUsed === 2 ? '#9966FF' : '#00FFFF', 18, 1.6, 3.4);
+                            spawnFloater(grid * 1.5, grid * 1.2, '-' + dBoss, suitUsed === 2 ? '#9966FF' : '#00FFFF', suitUsed === 2 ? 1.2 : 1.08);
+                        }
+                    }
+
                     if (hpb < 1) {
                         tkl = 0;
                         hpb = getRandomInt(100, 300);
                         dam++;
+
+                        // Праздничная вспышка победы на этаже
+                        fx.enemyMaxHp = hpb;
+                        fx.enemySpawnAnim = 0;
+                        addShake(10, 0.28);
+                        spawnBurst(grid * 1.5, grid * 1.5, col, 28, 2.2, 4);
+                        spawnBurst(grid * 1.5, grid * 1.5, '#00FFFF', 16, 1.8, 3);
+                        fx.floorBanner = {
+                            text: 'ЭТАЖ ' + dam,
+                            sub: dam > t ? 'НОВЫЙ РЕКОРД!' : 'Враг повержен',
+                            timer: 1.5,
+                            maxTimer: 1.5,
+                            color: dam > t ? '#00FFFF' : '#9966FF'
+                        };
 
                         if (dam > t) {
                             t = dam;
@@ -839,6 +1758,7 @@ context.fillText('---', canvas.width - grid, grid);
                         }
                         col = '#' + (Math.random().toString(16) + '000000').substring(2, 8).toUpperCase();
                     } else {
+                        const hpBeforeEnemy = hp;
                         if (bost !== 1) {
                             if ((tkl - 1) % 10 == 0 && tkl > 0) {
                                 hp = hp - (k + Math.floor(tkl / 10));
@@ -847,6 +1767,12 @@ context.fillText('---', canvas.width - grid, grid);
                             }
                         } else {
                             hp = hp - (k + Math.floor(tkl / 10));
+                        }
+
+                        const taken = hpBeforeEnemy - hp;
+                        if (taken > 0) {
+                            fx.playerHitFlash = Math.min(0.85, 0.28 + taken * 0.03);
+                            spawnFloater(3.5 * grid, 3.62 * grid, '-' + taken + ' ♥', '#ff335c', 0.96);
                         }
 
                         k = getRandomInt(2, 10);
@@ -858,6 +1784,7 @@ context.fillText('---', canvas.width - grid, grid);
                     if (p > -1) {
                         p = p - 3;
                     }
+                    fx.deckPulse = 1;
 
                     if (bost == 2) {
                         bost1 = g / 100;
@@ -898,6 +1825,12 @@ context.fillText('---', canvas.width - grid, grid);
                         }
                     } while (p < 36);
                     p = 33;
+
+                    fx.buyFlash = 1;
+                    fx.deckPulse = 1;
+                    spawnBurst(4.5 * grid, 4 * grid, '#00FFFF', 22, 1.8, 3.2);
+                    spawnFloater(4.5 * grid, 3.5 * grid, '+Колода', '#00FFFF', 1.05);
+
                     tp();
                     n = 3;
                 }
