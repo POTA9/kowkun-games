@@ -1665,6 +1665,7 @@
         requestAnimationFrame(animLoop);
 
         document.onclick = (el) => {
+            if (el.target !== canvas) return;
             let i = Math.floor(el.offsetX / grid) + 1;
             let j = Math.floor(el.offsetY / grid) + 1;
 
