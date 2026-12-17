@@ -1,5 +1,5 @@
 export let array = [
-    { name: 'Заставка', link: '/kowkun-games/intro.html', icon: '🌅', caption: 'Умиротворяющая анимация с интерактивными элементами и двумя режимами релакса' },
+    { name: 'Заставка', link: '/kowkun-games/intro.html', icon: '🌅', caption: 'Умиротворяющая анимация с интерактивными жестами и четырьмя режимами релакса' },
     { name: 'Жизнь', link: '/kowkun-games/life.html', icon: '🔬', caption: 'Создайте свою вселенную и наблюдайте за эволюцией клеточного автомата' },
     { name: 'Пятнашки', link: '/kowkun-games/Tag.html', icon: '🧩', caption: 'Классическая головоломка на логику - соберите числа по порядку' },
     { name: 'Сапёр', link: '/kowkun-games/Boom.html', icon: '💣', caption: 'Осторожно! Мины вокруг. Проявите стратегию и внимание к деталям' },
