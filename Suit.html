@@ -1040,7 +1040,7 @@
             const meta = charMeta[bost];
             if (meta) {
                 context.font = 'bold ' + (grid * 0.23) + 'px monospace';
-                context.fillStyle = meta.sym === '♥' ? '#dc143c' : (meta.sym === '♦' ? '#CC5500' : '#9966FF');
+                context.fillStyle = meta.sym === '♥' ? '#dc143c' : (meta.sym === '♦' ? '#CC5500' : (meta.sym === '♣' ? '#808899' : '#4a3f78'));
                 context.fillText(meta.sym, px + grid * 0.28, charY + grid * 0.22);
 
                 context.fillStyle = '#9966FF';
@@ -1088,15 +1088,15 @@
                 let suitSym = '♥';
                 if (suitIdx === 0) { accent = '#dc143c'; suitSym = '♥'; }
                 else if (suitIdx === 1) { accent = '#CC5500'; suitSym = '♦'; }
-                else if (suitIdx === 2) { accent = '#9966FF'; suitSym = '♣'; }
-                else { accent = '#000000'; suitSym = '♠'; }
+                else if (suitIdx === 2) { accent = '#808899'; suitSym = '♣'; }
+                else { accent = '#4a3f78'; suitSym = '♠'; }
 
                 context.save();
                 context.globalAlpha = Math.max(0, eased);
 
                 // Подсветка при наведении
                 if (hovered) {
-                    context.shadowColor = suitIdx === 3 ? '#00FFFF' : accent;
+                    context.shadowColor = accent;
                     context.shadowBlur = 18;
                 } else {
                     context.shadowColor = 'rgba(0,0,0,0.45)';
@@ -1111,7 +1111,7 @@
 
                 // Рамка карты
                 context.lineWidth = hovered ? 3 : 2;
-                context.strokeStyle = hovered ? (suitIdx === 3 ? '#00FFFF' : accent) : '#9966FF';
+                context.strokeStyle = hovered ? accent : '#9966FF';
                 context.stroke();
 
                 // Внутренняя тонкая рамка для стиля таро
@@ -1123,7 +1123,7 @@
                 // Масть + ранг сверху
                 context.textAlign = 'center';
                 context.textBaseline = 'middle';
-                context.fillStyle = suitIdx < 2 ? accent : '#9966FF';
+                context.fillStyle = accent;
                 context.font = 'bold ' + (grid * 0.25) + 'px monospace';
                 context.fillText(suitSym, cx + cw * 0.34, cy + grid * 0.27);
                 context.fillStyle = '#9966FF';
@@ -1415,14 +1415,14 @@
                     ]
                 },
                 {
-                    id: 3, col: 0, row: 1, sym: '♣', name: 'Смерть', req: 5, accent: '#9966FF',
+                    id: 3, col: 0, row: 1, sym: '♣', name: 'Смерть', req: 5, accent: '#808899',
                     lines: [
                         { text: 'x0.75 ♥', c: '#dc143c' },
                         { text: '♥↓↑Урон', c: '#000' }
                     ]
                 },
                 {
-                    id: 4, col: 1, row: 1, sym: '♠', name: 'Война', req: 0, accent: '#00FFFF',
+                    id: 4, col: 1, row: 1, sym: '♠', name: 'Война', req: 0, accent: '#4a3f78',
                     lines: [
                         { text: 'Классика', c: '#000' }
                     ]
@@ -1460,7 +1460,7 @@
                     context.textAlign = 'center';
                     context.textBaseline = 'middle';
                     context.font = 'bold ' + (grid * 0.25) + 'px monospace';
-                    context.fillStyle = cd.sym === '♥' ? '#dc143c' : (cd.sym === '♦' ? '#CC5500' : '#9966FF');
+                    context.fillStyle = cd.sym === '♥' ? '#dc143c' : (cd.sym === '♦' ? '#CC5500' : (cd.sym === '♣' ? '#808899' : '#4a3f78'));
                     context.fillText(cd.sym, cx + grid * 0.25, cy + grid * 0.26);
                     context.fillStyle = '#9966FF';
                     context.font = 'bold ' + (grid * 0.19) + 'px monospace';
