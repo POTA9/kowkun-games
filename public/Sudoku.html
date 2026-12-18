@@ -272,7 +272,7 @@
             sud = sudRecord * 10000;
         }
         if (rand < 2) {
-            rand = getRandomInt(19, 35);
+            rand = getRandomInt(22, 33);
         }
 
         let q = rand;
@@ -369,6 +369,8 @@
         const b = Array.from({ length: 9 }, () => new Array(9).fill(0));
         const c = Array.from({ length: w + 2 }, () => new Array(h + 2).fill(0));
         const b1 = Array.from({ length: 9 }, () => new Array(9).fill(0));
+        let solution = Array.from({ length: 9 }, () => new Array(9).fill(0));
+        let currentPuzzleIsUnique = false;
 
         function canPlaceNumber(array, row, col, num) {
             for (let i = 0; i < 9; i++) {
@@ -414,6 +416,160 @@
             return false;
         }
 
+        // Быстрый подсчёт решений (MRV + битовые маски), останавливается на limit (обычно 2)
+        function countSolutions(board, limit = 2) {
+            const rows = new Int32Array(9);
+            const cols = new Int32Array(9);
+            const boxes = new Int32Array(9);
+            const empties = [];
+
+            for (let r = 0; r < 9; r++) {
+                for (let col = 0; col < 9; col++) {
+                    const v = board[r][col];
+                    if (v !== 0) {
+                        const bit = 1 << v;
+                        const box = ((r / 3) | 0) * 3 + ((col / 3) | 0);
+                        if ((rows[r] & bit) || (cols[col] & bit) || (boxes[box] & bit)) return 0;
+                        rows[r] |= bit;
+                        cols[col] |= bit;
+                        boxes[box] |= bit;
+                    } else {
+                        empties.push(r * 9 + col);
+                    }
+                }
+            }
+
+            let count = 0;
+            const FULL = 0x3FE; // биты 1..9
+
+            function popcount(x) {
+                x = x - ((x >> 1) & 0x55555555);
+                x = (x & 0x33333333) + ((x >> 2) & 0x33333333);
+                return (((x + (x >> 4)) & 0x0F0F0F0F) * 0x01010101) >> 24;
+            }
+
+            function dfs(remaining) {
+                if (remaining === 0) {
+                    count++;
+                    return count >= limit;
+                }
+
+                // Выбираем пустую клетку с минимальным числом кандидатов (MRV)
+                let bestIdx = -1;
+                let bestMask = 0;
+                let bestCount = 10;
+
+                for (let i = 0; i < remaining; i++) {
+                    const cell = empties[i];
+                    const r = (cell / 9) | 0;
+                    const col = cell % 9;
+                    const box = ((r / 3) | 0) * 3 + ((col / 3) | 0);
+                    const mask = FULL & ~(rows[r] | cols[col] | boxes[box]);
+                    if (mask === 0) return false;
+                    const cnt = popcount(mask);
+                    if (cnt < bestCount) {
+                        bestCount = cnt;
+                        bestIdx = i;
+                        bestMask = mask;
+                        if (cnt === 1) break;
+                    }
+                }
+
+                // Меняем местами с последним элементом активной части empties
+                const cell = empties[bestIdx];
+                empties[bestIdx] = empties[remaining - 1];
+                empties[remaining - 1] = cell;
+
+                const r = (cell / 9) | 0;
+                const col = cell % 9;
+                const box = ((r / 3) | 0) * 3 + ((col / 3) | 0);
+
+                let m = bestMask;
+                while (m !== 0) {
+                    const bit = m & -m;
+                    m ^= bit;
+                    rows[r] |= bit;
+                    cols[col] |= bit;
+                    boxes[box] |= bit;
+
+                    if (dfs(remaining - 1)) {
+                        rows[r] ^= bit;
+                        cols[col] ^= bit;
+                        boxes[box] ^= bit;
+                        empties[remaining - 1] = empties[bestIdx];
+                        empties[bestIdx] = cell;
+                        return true;
+                    }
+
+                    rows[r] ^= bit;
+                    cols[col] ^= bit;
+                    boxes[box] ^= bit;
+                }
+
+                empties[remaining - 1] = empties[bestIdx];
+                empties[bestIdx] = cell;
+                return false;
+            }
+
+            dfs(empties.length);
+            return count;
+        }
+
+        function shuffleArray(arr) {
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+            return arr;
+        }
+
+        // Генерация поля с единственным решением (точное число подсказок для 22+ и режима на время)
+        function generateUniquePuzzle(targetClues) {
+            const maxAttempts = 200;
+            const timeLimitMs = 2500;
+            const startTime = performance.now();
+
+            let bestPuzzle = null;
+            let bestSolution = null;
+            let bestClues = 82;
+
+            for (let attempt = 0; attempt < maxAttempts; attempt++) {
+                if (attempt > 0 && (performance.now() - startTime) > timeLimitMs) break;
+
+                const full = Array.from({ length: 9 }, () => new Array(9).fill(0));
+                fillSudokuArray(full);
+                const puzzle = full.map(row => row.slice());
+                let clues = 81;
+
+                const cells = shuffleArray(Array.from({ length: 81 }, (_, idx) => idx));
+                for (let idx = 0; idx < 81 && clues > targetClues; idx++) {
+                    const cell = cells[idx];
+                    const r = (cell / 9) | 0;
+                    const col = cell % 9;
+                    const backup = puzzle[r][col];
+                    puzzle[r][col] = 0;
+
+                    if (countSolutions(puzzle, 2) !== 1) {
+                        puzzle[r][col] = backup;
+                    } else {
+                        clues--;
+                    }
+                }
+
+                if (clues < bestClues) {
+                    bestClues = clues;
+                    bestPuzzle = puzzle;
+                    bestSolution = full;
+                }
+
+                if (clues === targetClues) {
+                    return { puzzle, solution: full, clues };
+                }
+            }
+
+            return { puzzle: bestPuzzle, solution: bestSolution, clues: bestClues };
+        }
+
         function initNewSudokuGame() {
             k = 0;
             r = 3;
@@ -424,9 +580,12 @@
                 sud = sudRecord * 10000;
             }
             if (rand < 2) {
-                rand = getRandomInt(19, 35);
+                rand = getRandomInt(22, 33);
             }
-            q = rand;
+
+            // Чистая логика (единственное решение) для режима на время (< 2, 22–32 клетки) и >= 22 подсказок;
+            // от 2 до 21 — классическая аркадная схема с canSolveSudoku и точным числом клеток
+            currentPuzzleIsUnique = (sudRecord < 2 || rand >= 22);
 
             o1.fill(0);
             context.clearRect(0, 0, canvas.width, canvas.height);
@@ -447,15 +606,6 @@
                 }
             }
 
-            const sudokuArray = new Array(9).fill().map(() => new Array(9).fill(0));
-            fillSudokuArray(sudokuArray);
-
-            for (let i = 1; i < w + 1; i++) {
-                for (let j = 1; j < h - 1; j++) {
-                    a[i][j] = sudokuArray[i - 1][j - 1];
-                }
-            }
-
             for (let i = 0; i < 9; i++) {
                 for (let j = 0; j < 9; j++) {
                     b[i][j] = 0;
@@ -463,21 +613,56 @@
                 }
             }
 
-            let p = 0;
-            do {
-                const x = getRandomInt(1, w + 1);
-                const y = getRandomInt(1, h - 1);
-                if (b[y - 1][x - 1] == 0) {
-                    p++;
-                    b[y - 1][x - 1] = a[x][y];
-                    c[x][y] = 1;
-                    context.font = grid + 'px monospace';
-                    context.textAlign = 'center';
-                    context.textBaseline = 'middle';
-                    context.fillStyle = 'gray';
-                    context.fillText(b[y - 1][x - 1], (x - 0.5) * grid, (y - 0.5) * grid);
+            if (currentPuzzleIsUnique) {
+                const target = Math.min(80, Math.max(22, Math.round(rand)));
+                const generated = generateUniquePuzzle(target);
+                solution = generated.solution;
+                rand = generated.clues;
+                q = generated.clues;
+
+                for (let row = 0; row < 9; row++) {
+                    for (let col = 0; col < 9; col++) {
+                        a[col + 1][row + 1] = solution[row][col];
+                        const val = generated.puzzle[row][col];
+                        if (val !== 0) {
+                            b[row][col] = val;
+                            c[col + 1][row + 1] = 1;
+                            context.font = grid + 'px monospace';
+                            context.textAlign = 'center';
+                            context.textBaseline = 'middle';
+                            context.fillStyle = 'gray';
+                            context.fillText(val, (col + 0.5) * grid, (row + 0.5) * grid);
+                        }
+                    }
                 }
-            } while (p < rand);
+            } else {
+                q = rand;
+                const sudokuArray = new Array(9).fill().map(() => new Array(9).fill(0));
+                fillSudokuArray(sudokuArray);
+
+                for (let i = 1; i < w + 1; i++) {
+                    for (let j = 1; j < h - 1; j++) {
+                        a[i][j] = sudokuArray[i - 1][j - 1];
+                        solution[j - 1][i - 1] = sudokuArray[i - 1][j - 1];
+                    }
+                }
+
+                let p = 0;
+                do {
+                    const x = getRandomInt(1, w + 1);
+                    const y = getRandomInt(1, h - 1);
+                    if (b[y - 1][x - 1] == 0) {
+                        p++;
+                        b[y - 1][x - 1] = a[x][y];
+                        c[x][y] = 1;
+                        context.font = grid + 'px monospace';
+                        context.textAlign = 'center';
+                        context.textBaseline = 'middle';
+                        context.fillStyle = 'gray';
+                        context.fillText(b[y - 1][x - 1], (x - 0.5) * grid, (y - 0.5) * grid);
+                    }
+                } while (p < rand);
+            }
 
             for (let i = 0; i < 9; i++) {
                 for (let j = 0; j < 9; j++) {
@@ -791,7 +976,8 @@
                             context.fillStyle = '#e0ffff';
                             context.fillRect((i - 1) * grid, (j - 1) * grid, grid - 1, grid - 1);
                         }
-                        if (isValidSudoku(b)) {
+                        const isMoveValid = currentPuzzleIsUnique ? (k === solution[j - 1][i - 1]) : isValidSudoku(b);
+                        if (isMoveValid) {
                             c[i][j] = 1;
                             q++;
                             context.fillStyle = '#9911ff';
